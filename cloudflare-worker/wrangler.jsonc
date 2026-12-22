@@ -4,7 +4,13 @@
   "main": "src/index.ts",
   "compatibility_date": "2024-08-29",
   "observability": {
-    "enabled": true
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": false
+    }
   },
   "vars": {
     "B2_ENDPOINT": "https://s3.eu-central-003.backblazeb2.com",
