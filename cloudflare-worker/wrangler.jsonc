@@ -3,6 +3,7 @@
   "name": "shelf-b2-proxy",
   "main": "src/index.ts",
   "compatibility_date": "2024-08-29",
+  "workers_dev": true,
   "observability": {
     "logs": {
       "enabled": true,
