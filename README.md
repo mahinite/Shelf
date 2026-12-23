@@ -1,64 +1,74 @@
-# Shelf (MVP)
+<!-- Shelf · Study library -->
+<p align="center">
+  <img src="docs/shelf-hero.svg" alt="Shelf — A home for your notes" width="100%">
+</p>
 
-A calm, notebook-inspired study notes app — this build includes live
-Supabase authentication and full CRUD (rooms → subjects → chapters →
-documents). Camera/scan, PDF viewer, OCR, and offline sync are not
-yet implemented.
+<p align="center">
+  <strong>A calm, notebook-inspired study library for Android and Windows.</strong>
+  <br>
+  Collect your notes, organize your subjects, and study from a single place.
+</p>
 
-## Run it
+<p align="center">
+  <a href="#the-library">The library</a> &nbsp;·&nbsp;
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#getting-started">Getting started</a> &nbsp;·&nbsp;
+  <a href="docs/WINDOWS.md">Windows guide</a>
+</p>
 
-```bash
+---
+
+## The library
+
+Shelf gives your study materials a familiar structure. Create a room for a course or a shared study space, organize it into subjects and chapters, and keep the relevant documents close at hand.
+
+```text
+Room
+ └── Subject
+      └── Chapter
+           └── Document
+```
+
+## Features
+
+- **Organize your study space** — Create and manage rooms, subjects, chapters, and documents.
+- **Capture notes** — Turn scanned pages into a PDF and append pages to an existing document.
+- **Read and download PDFs** — Open documents in the built-in reader and save a copy when you need one.
+- **Share study rooms** — Invite others to a room and manage its members.
+- **Keep recent documents close** — Shelf caches downloaded PDFs locally for faster repeat access.
+- **Make it yours** — Switch between light and dark appearance.
+
+## Getting started
+
+You’ll need the Flutter SDK and a configured Shelf environment. The project includes an example environment file and a [Windows development guide](docs/WINDOWS.md).
+
+```sh
 flutter pub get
 flutter analyze
-flutter run
+flutter devices
 ```
 
-I wasn't able to run these three commands myself — this sandbox doesn't
-have the Flutter SDK installed, and its network access is locked to a
-fixed allowlist of domains (npm, pypi, crates, GitHub, apt) that doesn't
-include pub.dev or the Flutter SDK's storage host. So please run
-`flutter analyze` locally before you trust this compiles — I've done a
-manual pass (brace balance, cross-file class/import references) but
-that's not a substitute for the real analyzer.
+Run Shelf on Windows with
 
-## What's here
-
-```
-lib/
-  main.dart              # MaterialApp entry point, no router package
-  theme/                 # colors, spacing, type, ThemeData, grid background
-  models/                # Room -> Subject -> Chapter -> Documents
-  screens/               # Login, SignUp, Home, Room, Subject, Chapter, Document
-  widgets/               # AppScaffold, BottomActionBar, cards, Tactile wrapper
+```sh
+flutter run -d windows
 ```
 
-## Design decisions worth knowing about
+For Android or another connected device, choose its ID from `flutter devices` and run `flutter run -d <device-id>`.
 
-- **Navigation:** plain `Navigator.push` with constructor arguments, no
-  named routes or router package. The hierarchy is a strict linear
-  stack (Login → Home → Room → Subject → Chapter → Notes), so a router
-  package would be pure overhead right now.
-- **State:** no state management package. Nothing here needs to be
-  shared or persisted across widgets yet — each screen just receives
-  the data it needs as a constructor argument.
-- **Rooms vs. Subjects:** Rooms are deliberately colorless (no accent,
-  no left border strip). Only Subjects carry an accent color, and it
-  only ever appears as a thin 4px border, a small pip, or a tinted
-  chip — never a full colored surface.
-- **Fonts:** `google_fonts` is the one dependency added beyond the
-  Flutter SDK, since Inter isn't a system font and the brief calls for
-  Inter specifically. Everything else (icons, navigation, layout) is
-  vanilla Flutter.
-- **Grid background:** a `CustomPainter` drawing 1px lines at 3.5%
-  opacity — meant to be genuinely hard to notice consciously. If it
-  looks like a visible design element on your device, that's a bug,
-  not a feature.
-- **Exercises:** modeled as `List<NoteDocument>` on `Chapter`, so a
-  chapter with none simply renders no Exercises section — nothing is
-  force-generated.
+## Under the hood
 
-## Known gaps (intentional — out of scope for this build)
+| Component | Role |
+| --- | --- |
+| Flutter | Cross-platform interface and document workflows |
+| Supabase | Accounts and library metadata |
+| Cloudflare Workers | Document delivery service |
+| Backblaze B2 | PDF file storage |
 
-Camera/scan, PDF generation/viewing, cloud storage, OCR/search,
-profiles, notifications, offline sync, AI, settings. All of these are
-referenced in the UI (e.g. the Scan button) but not implemented.
+The app lives in [`lib/`](lib/), the document service in [`cloudflare-worker/`](cloudflare-worker/), and database migrations in [`supabase/`](supabase/).
+
+---
+
+<p align="center">
+  <em>Made for the work of learning.</em>
+</p>
