@@ -9,44 +9,76 @@ import 'shelf_colors.dart';
 class AppTextStyles {
   static const AppTextStyles instance = AppTextStyles._internal();
 
+  /// Production always uses google_fonts. Tests without bundled Inter font
+  /// assets can disable runtime fetching to avoid HTTP 400 errors under
+  /// TestWidgetsFlutterBinding.
+  @visibleForTesting
+  static bool useGoogleFonts = true;
+
   const AppTextStyles._internal();
 
-  TextStyle largeTitle(ShelfColors c) => GoogleFonts.inter(
+  TextStyle _inter({
+    required double fontSize,
+    required FontWeight fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+  }) {
+    if (!useGoogleFonts) {
+      return TextStyle(
+        fontFamily: 'Inter',
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+      );
+    }
+    return GoogleFonts.inter(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  TextStyle largeTitle(ShelfColors c) => _inter(
         fontSize: 30,
         fontWeight: FontWeight.w700,
         color: c.textPrimary,
         height: 1.2,
       );
 
-  TextStyle sectionTitle(ShelfColors c) => GoogleFonts.inter(
+  TextStyle sectionTitle(ShelfColors c) => _inter(
         fontSize: 20,
         fontWeight: FontWeight.w600,
         color: c.textPrimary,
         height: 1.3,
       );
 
-  TextStyle body(ShelfColors c) => GoogleFonts.inter(
+  TextStyle body(ShelfColors c) => _inter(
         fontSize: 16,
         fontWeight: FontWeight.w400,
         color: c.textPrimary,
         height: 1.4,
       );
 
-  TextStyle bodySecondary(ShelfColors c) => GoogleFonts.inter(
+  TextStyle bodySecondary(ShelfColors c) => _inter(
         fontSize: 16,
         fontWeight: FontWeight.w400,
         color: c.textSecondary,
         height: 1.4,
       );
 
-  TextStyle metadata(ShelfColors c) => GoogleFonts.inter(
+  TextStyle metadata(ShelfColors c) => _inter(
         fontSize: 13,
         fontWeight: FontWeight.w500,
         color: c.textSecondary,
         letterSpacing: 0.2,
       );
 
-  TextStyle buttonLabel(ShelfColors c) => GoogleFonts.inter(
+  TextStyle buttonLabel(ShelfColors c) => _inter(
         fontSize: 16,
         fontWeight: FontWeight.w500, // medium, not bold — "quiet" emphasis
       );

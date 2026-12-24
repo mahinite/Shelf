@@ -9,7 +9,7 @@ class AppTheme {
 
   static ThemeData get theme {
     final c = ShelfColors.light;
-    final ts = AppTextStyles.instance;
+    const ts = AppTextStyles.instance;
     return ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: AppColors.background,
@@ -135,7 +135,7 @@ class AppTheme {
 
   static ThemeData get darkTheme {
     final c = ShelfColors.dark;
-    final ts = AppTextStyles.instance;
+    const ts = AppTextStyles.instance;
     return ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: AppColors.backgroundDark,

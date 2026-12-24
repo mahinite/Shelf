@@ -109,6 +109,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
   Future<void> _download() async {
     if (_cachedFile == null) return;
     final bytes = await _cachedFile!.readAsBytes();
+    if (!mounted) return;
     await DocumentDownloadService.instance.downloadDocument(
       context,
       widget.document,

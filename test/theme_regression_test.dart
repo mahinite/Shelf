@@ -8,6 +8,14 @@ import 'package:shelf/core/theme/app_spacing.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUpAll(() {
+    AppTextStyles.useGoogleFonts = false;
+  });
+
+  tearDownAll(() {
+    AppTextStyles.useGoogleFonts = true;
+  });
+
   group('ShelfColors token values', () {
     test('ShelfColors.light matches current DESIGN.md-aligned primitives', () {
       final c = ShelfColors.light;
@@ -77,7 +85,7 @@ void main() {
   group('Light theme component slots (lazy construction)', () {
     ThemeData lightTheme() {
       final c = ShelfColors.light;
-      final ts = AppTextStyles.instance;
+      const ts = AppTextStyles.instance;
       return ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: AppColors.background,
@@ -253,7 +261,7 @@ void main() {
   group('Dark theme component slots (lazy construction)', () {
     ThemeData darkTheme() {
       final c = ShelfColors.dark;
-      final ts = AppTextStyles.instance;
+      const ts = AppTextStyles.instance;
       return ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: AppColors.backgroundDark,

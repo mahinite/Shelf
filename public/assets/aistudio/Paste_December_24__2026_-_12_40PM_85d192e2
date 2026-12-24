@@ -1,0 +1,1586 @@
+Windows PowerShell 5.1
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS D:\Code\Shelf dart> flutter analyze
+Resolving dependencies... (3.7s)
+Downloading packages...
+  archive 4.7.1 (4.8.0 available)
+  bidi 2.0.13 (3.0.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_ui 1.1.7 (1.1.8 available)
+  dart_jsonwebtoken 3.4.1 (3.4.2 available)
+  flutter_cache_manager 3.5.0 (3.6.0 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  functions_client 2.7.1 (2.7.2 available)
+  google_fonts 6.3.3 (9.0.0 available)
+  google_sign_in_android 7.2.19 (7.2.20 available)
+  google_sign_in_ios 6.4.0 (6.4.1 available)
+  gotrue 2.27.3 (2.27.4 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.13.1 (4.14.0 available)
+  image_picker_android 0.8.13+25 (0.8.13+26 available)
+  jni 1.2.1 (1.3.0 available)
+  jni_flutter 1.1.0 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  lints 4.0.0 (6.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.11.1 (1.14.0 available)
+  native_toolchain_c 0.19.2 (0.19.7 available)
+  objective_c 9.5.0 (9.6.4 available)
+  package_info_plus 8.3.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.13.1 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  pdfium_dart 0.4.3 (0.4.5 available)
+  pdfium_flutter 0.4.3 (0.4.4 available)
+  pdfrx 2.13.1 (3.8.2 available)
+  pdfrx_engine 0.9.3 (0.10.9 available)
+  petitparser 7.0.2 (7.3.0 available)
+  postgrest 2.9.1 (2.9.2 available)
+  printing 5.15.1 (6.0.0 available)
+  qr 3.0.3 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  screen_retriever 0.2.2 (0.4.2 available)
+  share_plus 10.1.4 (13.3.1 available)
+  share_plus_platform_interface 5.0.2 (7.2.0 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.6 (2.4.8 available)
+  sqflite_android 2.4.6 (2.4.8 available)
+  sqflite_common 2.5.17 (2.5.19 available)
+  sqflite_platform_interface 2.4.4 (2.4.4+1 available)
+  supabase 2.16.5 (2.16.7 available)
+  supabase_flutter 2.18.3 (2.18.6 available)
+  synchronized 3.6.1+1 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.2 (2.4.4 available)
+  win32 5.15.0 (6.4.0 available)
+  window_manager 0.4.3 (0.7.2 available)
+  xml 7.0.1 (7.2.0 available)
+  yet_another_json_isolate 2.1.1 (2.1.2 available)
+Got dependencies!
+64 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing Shelf dart...
+
+   info - Use 'const' for final variables initialized to a constant value. Try replacing 'final' with 'const' -
+          lib\core\theme\app_theme.dart:12:5 - prefer_const_declarations
+   info - Use 'const' for final variables initialized to a constant value. Try replacing 'final' with 'const' -
+          lib\core\theme\app_theme.dart:138:5 - prefer_const_declarations
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard
+          the use with a 'mounted' check - lib\features\documents\screens\document_screen.dart:113:7 -
+          use_build_context_synchronously
+   info - Use 'const' for final variables initialized to a constant value. Try replacing 'final' with 'const' -
+          test\theme_regression_test.dart:80:7 - prefer_const_declarations
+   info - Use 'const' for final variables initialized to a constant value. Try replacing 'final' with 'const' -
+          test\theme_regression_test.dart:256:7 - prefer_const_declarations
+
+5 issues found. (ran in 58.8s)
+PS D:\Code\Shelf dart> flutter test
+Resolving dependencies...
+Downloading packages...
+  archive 4.7.1 (4.8.0 available)
+  bidi 2.0.13 (3.0.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_ui 1.1.7 (1.1.8 available)
+  dart_jsonwebtoken 3.4.1 (3.4.2 available)
+  flutter_cache_manager 3.5.0 (3.6.0 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  functions_client 2.7.1 (2.7.2 available)
+  google_fonts 6.3.3 (9.0.0 available)
+  google_sign_in_android 7.2.19 (7.2.20 available)
+  google_sign_in_ios 6.4.0 (6.4.1 available)
+  gotrue 2.27.3 (2.27.4 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.13.1 (4.14.0 available)
+  image_picker_android 0.8.13+25 (0.8.13+26 available)
+  jni 1.2.1 (1.3.0 available)
+  jni_flutter 1.1.0 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  lints 4.0.0 (6.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.11.1 (1.14.0 available)
+  native_toolchain_c 0.19.2 (0.19.7 available)
+  objective_c 9.5.0 (9.6.4 available)
+  package_info_plus 8.3.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.13.1 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  pdfium_dart 0.4.3 (0.4.5 available)
+  pdfium_flutter 0.4.3 (0.4.4 available)
+  pdfrx 2.13.1 (3.8.2 available)
+  pdfrx_engine 0.9.3 (0.10.9 available)
+  petitparser 7.0.2 (7.3.0 available)
+  postgrest 2.9.1 (2.9.2 available)
+  printing 5.15.1 (6.0.0 available)
+  qr 3.0.3 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  screen_retriever 0.2.2 (0.4.2 available)
+  share_plus 10.1.4 (13.3.1 available)
+  share_plus_platform_interface 5.0.2 (7.2.0 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.6 (2.4.8 available)
+  sqflite_android 2.4.6 (2.4.8 available)
+  sqflite_common 2.5.17 (2.5.19 available)
+  sqflite_platform_interface 2.4.4 (2.4.4+1 available)
+  supabase 2.16.5 (2.16.7 available)
+  supabase_flutter 2.18.3 (2.18.6 available)
+  synchronized 3.6.1+1 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.2 (2.4.4 available)
+  win32 5.15.0 (6.4.0 available)
+  window_manager 0.4.3 (0.7.2 available)
+  xml 7.0.1 (7.2.0 available)
+  yet_another_json_isolate 2.1.1 (2.1.2 available)
+Got dependencies!
+64 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:07 +3: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) floatingActionButtonTheme is pinned to light accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -1: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) floatingActionButtonTheme is pinned to light accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 147:23             loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 190:20                             main.<fn>.<fn>
+
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 147:23             loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 190:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 190:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 190:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 190:20                             main.<fn>.<fn>
+
+00:07 +3 -1: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) listTileTheme is pinned to light textPrimary
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -2: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) listTileTheme is pinned to light textPrimary [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 197:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 197:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 197:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 197:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 197:20                             main.<fn>.<fn>
+
+00:07 +3 -2: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) dialogTheme is pinned to light surface and text
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -3: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) dialogTheme is pinned to light surface and text [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 204:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 204:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 204:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 204:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 204:20                             main.<fn>.<fn>
+
+00:07 +3 -3: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) snackBarTheme uses inverse tokens (dark bg on light theme)
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -4: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) snackBarTheme uses inverse tokens (dark bg on light theme) [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 212:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 212:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 212:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 212:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 212:20                             main.<fn>.<fn>
+
+00:07 +3 -4: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) switchTheme active state pinned to light accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -5: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) switchTheme active state pinned to light accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 219:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 219:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 219:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 219:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 219:20                             main.<fn>.<fn>
+
+00:07 +3 -5: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) filledButtonTheme is pinned to light accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -6: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) filledButtonTheme is pinned to light accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 226:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 226:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 226:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -6: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) filledButtonTheme is pinned to light accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 226:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 226:20                             main.<fn>.<fn>
+
+00:07 +3 -6: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) progressIndicatorTheme is pinned to light accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -7: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) progressIndicatorTheme is pinned to light accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 234:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 234:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 234:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 234:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 234:20                             main.<fn>.<fn>
+
+00:07 +3 -7: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) appBarTheme is pinned to light background and textPrimary
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -8: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) appBarTheme is pinned to light background and textPrimary [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 240:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 240:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 240:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -8: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) appBarTheme is pinned to light background and textPrimary [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 240:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 240:20                             main.<fn>.<fn>
+
+00:07 +3 -8: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) bottomSheetTheme is pinned to light surface
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -9: D:/Code/Shelf dart/test/theme_regression_test.dart: Light theme component slots (lazy construction) bottomSheetTheme is pinned to light surface [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 247:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 91:29                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 247:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 92:26                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 247:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 93:25                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 247:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 95:27                              main.<fn>.lightTheme
+  test\theme_regression_test.dart 247:20                             main.<fn>.<fn>
+
+00:07 +3 -9: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) floatingActionButtonTheme is pinned to dark accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -10: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) floatingActionButtonTheme is pinned to dark accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 366:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 366:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 366:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 366:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+00:07 +2 -10: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) floatingActionButtonTheme is pinned to dark accent
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -10: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) floatingActionButtonTheme is pinned to dark accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 366:20                             main.<fn>.<fn>
+
+00:07 +3 -10: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) listTileTheme is pinned to dark textPrimary
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -11: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) listTileTheme is pinned to dark textPrimary [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 373:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 373:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 373:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 373:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 373:20                             main.<fn>.<fn>
+
+00:07 +3 -11: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) dialogTheme is pinned to dark surface and text
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -12: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) dialogTheme is pinned to dark surface and text [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 380:20                             main.<fn>.<fn>
+
+00:07 +2 -12: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) dialogTheme is pinned to dark surface and text [E]
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 380:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 380:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 380:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 380:20                             main.<fn>.<fn>
+
+00:07 +3 -12: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) snackBarTheme uses inverse tokens (light bg on dark theme)
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -13: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) snackBarTheme uses inverse tokens (light bg on dark theme) [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 388:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 388:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 388:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 388:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 388:20                             main.<fn>.<fn>
+
+00:07 +3 -13: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) switchTheme active state pinned to dark accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -14: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) switchTheme active state pinned to dark accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 395:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 395:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+00:07 +2 -14: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) switchTheme active state pinned to dark accent
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -14: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) switchTheme active state pinned to dark accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 395:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 395:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 395:20                             main.<fn>.<fn>
+
+00:07 +3 -14: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) filledButtonTheme is pinned to dark accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:07 +2 -15: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) filledButtonTheme is pinned to dark accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 402:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 402:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 402:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 402:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 402:20                             main.<fn>.<fn>
+
+00:07 +3 -15: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) progressIndicatorTheme is pinned to dark accent
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+00:07 +3 -15: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) progressIndicatorTheme is pinned to dark accent
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:08 +2 -16: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) progressIndicatorTheme is pinned to dark accent [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 410:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 410:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 410:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 410:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 410:20                             main.<fn>.<fn>
+
+00:08 +3 -16: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) appBarTheme is pinned to dark background and textPrimary
+Error: google_fonts was unable to load font Inter-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+00:08 +3 -16: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) appBarTheme is pinned to dark background and textPrimary
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:08 +2 -17: D:/Code/Shelf dart/test/theme_regression_test.dart: Dark theme component slots (lazy construction) appBarTheme is pinned to dark background and textPrimary [E]
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b7e339223d56e8c4210c86f1ba87b3d43d6c47e03956ea56f0a7a938ae61b2a3.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 416:20                             main.<fn>.<fn>
+
+  This test failed after it had already completed.
+  Make sure to use a matching library which informs the test runner
+  of pending async work.
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 14:59                AppTextStyles.largeTitle
+  test\theme_regression_test.dart 267:29                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 416:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-SemiBold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/d7ba633bab7f40576e539a7e934a1301d7618dceea59c743de477c2c493462fc.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 21:61                AppTextStyles.sectionTitle
+  test\theme_regression_test.dart 268:26                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 416:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/ecdb53099b1a68cd24c6900ea5beeafec81bd3c8cb9d0f3c51b9986583ba3982.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 28:53                AppTextStyles.body
+  test\theme_regression_test.dart 269:25                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 416:20                             main.<fn>.<fn>
+
+Error: google_fonts was unable to load font Inter-Medium because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+  Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/492dec3bc33255f9d81bd5fb18704ad72f96f9b9318e4171bc9f9be9dd4bf44b.ttf
+  package:google_fonts/src/google_fonts_base.dart 288:5              _httpFetchFontAndSaveToDevice
+  ===== asynchronous gap ===========================
+  dart:async                                                         _CustomZone.registerBinaryCallback
+  package:google_fonts/src/google_fonts_base.dart 155:9              loadFontIfNecessary
+  package:google_fonts/src/google_fonts_base.dart 110:38             googleFontsTextStyle
+  package:google_fonts/src/google_fonts_parts/part_i.g.dart 4533:12  PartI.inter
+  package:shelf/core/theme/app_text_styles.dart 42:57                AppTextStyles.metadata
+  test\theme_regression_test.dart 271:27                             main.<fn>.darkTheme
+  test\theme_regression_test.dart 416:20                             main.<fn>.<fn>
+
+00:17 +3 -17: D:/Code/Shelf dart/test/widget_test.dart: Smoke test - verifies login screen loads
+Supabase not initialized in AuthGate (likely in test environment): 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 46 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+00:17 +4 -17: Some tests failed.
