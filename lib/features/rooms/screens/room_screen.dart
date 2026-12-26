@@ -10,6 +10,7 @@ import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
+import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
 import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../subjects/models/subject.dart';
@@ -32,6 +33,7 @@ class RoomScreen extends StatefulWidget {
 class _RoomScreenState extends State<RoomScreen> {
   late final ListLoadController<Subject> _loader;
   bool _needsRefresh = false;
+  String? _selectedSubjectId;
 
   List<Subject> get _subjects => _loader.items;
   bool get _isLoading => _loader.isLoading;
@@ -77,10 +79,30 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  void _pruneSelection() {
+    if (_selectedSubjectId != null &&
+        !_subjects.any((s) => s.id == _selectedSubjectId)) {
+      _selectedSubjectId = null;
+    }
+  }
+
+  void _selectSubject(String subjectId) {
+    if (_selectedSubjectId == subjectId) return;
+    setState(() => _selectedSubjectId = subjectId);
+  }
+
+  void _clearSubjectSelection() {
+    if (_selectedSubjectId == null) return;
+    setState(() => _selectedSubjectId = null);
+  }
+
   Future<void> _load({bool useCache = true}) async {
     final failedWithExistingData = await _loader.load(
       isMounted: () => mounted,
-      onChanged: () => setState(() {}),
+      onChanged: () {
+        _pruneSelection();
+        setState(() {});
+      },
       errorPrefix: 'Could not load subjects.',
       useCache: useCache,
     );
@@ -318,20 +340,25 @@ class _RoomScreenState extends State<RoomScreen> {
                         ),
                       )
                     else
-                      DesktopScrollPadding(
-                        builder: (context, padding) => ShelfRefreshContainer(
-                          onRefresh: () => _load(useCache: false),
-                          child: ListView.separated(
-                            physics: ShelfRefreshContainer.scrollPhysics(),
-                            padding: padding,
-                            itemCount: _subjects.length,
+                      DesktopClearSelectionArea(
+                        onClear: _clearSubjectSelection,
+                        child: DesktopScrollPadding(
+                          builder: (context, padding) => ShelfRefreshContainer(
+                            onRefresh: () => _load(useCache: false),
+                            child: ListView.separated(
+                              physics: ShelfRefreshContainer.scrollPhysics(),
+                              padding: padding,
+                              itemCount: _subjects.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: AppSpacing.md),
                           itemBuilder: (context, index) {
                             final subject = _subjects[index];
 
                             return SubjectListItem(
+                              key: ValueKey(subject.id),
                               subject: subject,
+                              selected: _selectedSubjectId == subject.id,
+                              onSelect: () => _selectSubject(subject.id),
                               onTap: () async {
                                 HapticService.instance.open();
                                 await Navigator.of(context).push(
@@ -357,6 +384,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         ),
                       ),
                     ),
+                  ),
                     Positioned(
                       right: AppSpacing.containerMargin,
                       bottom: AppSpacing.containerMargin,

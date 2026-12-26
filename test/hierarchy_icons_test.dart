@@ -209,6 +209,7 @@ void main() {
           textScale: 2.0,
           child: RoomCard(
             room: makeRoom(name: longName),
+            isWindows: false,
             onTap: () => tapped = true,
             onLongPress: () => longPressed = true,
           ),
@@ -238,6 +239,7 @@ void main() {
           textScale: 2.0,
           child: SubjectListItem(
             subject: makeSubject(name: longName),
+            isWindows: false,
             onTap: () => tapped = true,
             onLongPress: () => longPressed = true,
           ),
@@ -267,6 +269,7 @@ void main() {
           textScale: 2.0,
           child: DocumentListItem(
             document: makeDocument(title: longName),
+            isWindows: false,
             onTap: () => tapped = true,
             onLongPress: () => longPressed = true,
           ),

@@ -14,6 +14,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
+import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
 import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../documents/widgets/document_list_item.dart';
@@ -36,6 +37,7 @@ class ChapterScreen extends StatefulWidget {
 class _ChapterScreenState extends State<ChapterScreen> {
   late final ListLoadController<Document> _loader;
   bool _needsRefresh = false;
+  String? _selectedDocumentId;
 
   List<Document> get _documents => _loader.items;
   bool get _isLoading => _loader.isLoading;
@@ -82,10 +84,30 @@ class _ChapterScreenState extends State<ChapterScreen> {
     }
   }
 
+  void _pruneSelection() {
+    if (_selectedDocumentId != null &&
+        !_documents.any((d) => d.id == _selectedDocumentId)) {
+      _selectedDocumentId = null;
+    }
+  }
+
+  void _selectDocument(String documentId) {
+    if (_selectedDocumentId == documentId) return;
+    setState(() => _selectedDocumentId = documentId);
+  }
+
+  void _clearDocumentSelection() {
+    if (_selectedDocumentId == null) return;
+    setState(() => _selectedDocumentId = null);
+  }
+
   Future<void> _load({bool useCache = true}) async {
     final failedWithExistingData = await _loader.load(
       isMounted: () => mounted,
-      onChanged: () => setState(() {}),
+      onChanged: () {
+        _pruneSelection();
+        setState(() {});
+      },
       errorPrefix: 'Could not load documents.',
       useCache: useCache,
     );
@@ -215,27 +237,33 @@ class _ChapterScreenState extends State<ChapterScreen> {
                         child: const Text('No documents yet.'),
                       ),
                     )
-                  : DesktopScrollPadding(
-                      builder: (context, padding) => ShelfRefreshContainer(
-                        onRefresh: () => _load(useCache: false),
-                        child: ListView.separated(
-                          physics: ShelfRefreshContainer.scrollPhysics(),
-                          padding: padding,
-                          itemCount: _documents.length,
-                          separatorBuilder: (_, __) => const Divider(),
-                          itemBuilder: (context, index) {
-                            final document = _documents[index];
+                  : DesktopClearSelectionArea(
+                      onClear: _clearDocumentSelection,
+                      child: DesktopScrollPadding(
+                        builder: (context, padding) => ShelfRefreshContainer(
+                          onRefresh: () => _load(useCache: false),
+                          child: ListView.separated(
+                            physics: ShelfRefreshContainer.scrollPhysics(),
+                            padding: padding,
+                            itemCount: _documents.length,
+                            separatorBuilder: (_, __) => const Divider(),
+                            itemBuilder: (context, index) {
+                              final document = _documents[index];
 
-                            return DocumentListItem(
-                              document: document,
-                              onTap: () => _openDocument(context, document),
-                              onLongPress: () {
-                                HapticService.instance.longPress();
-                                _showDocumentActions(document);
-                              },
-                              onSecondaryTap: () => _showDocumentActions(document),
-                            );
-                          },
+                              return DocumentListItem(
+                                key: ValueKey(document.id),
+                                document: document,
+                                selected: _selectedDocumentId == document.id,
+                                onSelect: () => _selectDocument(document.id),
+                                onTap: () => _openDocument(context, document),
+                                onLongPress: () {
+                                  HapticService.instance.longPress();
+                                  _showDocumentActions(document);
+                                },
+                                onSecondaryTap: () => _showDocumentActions(document),
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),

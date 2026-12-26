@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/subject.dart';
 import '../../../core/navigation/shelf_page_route.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/haptic_service.dart';
 import '../../../core/services/library_refresh.dart';
@@ -12,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
+import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
 import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../../core/widgets/tactile.dart';
@@ -35,6 +37,7 @@ class SubjectScreen extends StatefulWidget {
 class _SubjectScreenState extends State<SubjectScreen> {
   late final ListLoadController<Chapter> _loader;
   bool _needsRefresh = false;
+  String? _selectedChapterId;
 
   List<Chapter> get _chapters => _loader.items;
   bool get _isLoading => _loader.isLoading;
@@ -79,10 +82,30 @@ class _SubjectScreenState extends State<SubjectScreen> {
     }
   }
 
+  void _pruneSelection() {
+    if (_selectedChapterId != null &&
+        !_chapters.any((c) => c.id == _selectedChapterId)) {
+      _selectedChapterId = null;
+    }
+  }
+
+  void _selectChapter(String chapterId) {
+    if (_selectedChapterId == chapterId) return;
+    setState(() => _selectedChapterId = chapterId);
+  }
+
+  void _clearChapterSelection() {
+    if (_selectedChapterId == null) return;
+    setState(() => _selectedChapterId = null);
+  }
+
   Future<void> _load({bool useCache = true}) async {
     final failedWithExistingData = await _loader.load(
       isMounted: () => mounted,
-      onChanged: () => setState(() {}),
+      onChanged: () {
+        _pruneSelection();
+        setState(() {});
+      },
       errorPrefix: 'Could not load chapters.',
       useCache: useCache,
     );
@@ -308,33 +331,81 @@ class _SubjectScreenState extends State<SubjectScreen> {
                         ),
                       )
                     else
-                      DesktopScrollPadding(
-                        builder: (context, padding) => ShelfRefreshContainer(
-                          onRefresh: () => _load(useCache: false),
-                          child: ListView.separated(
-                            physics: ShelfRefreshContainer.scrollPhysics(),
-                            padding: padding,
-                            itemCount: _chapters.length,
+                      DesktopClearSelectionArea(
+                        onClear: _clearChapterSelection,
+                        child: DesktopScrollPadding(
+                          builder: (context, padding) => ShelfRefreshContainer(
+                            onRefresh: () => _load(useCache: false),
+                            child: ListView.separated(
+                              physics: ShelfRefreshContainer.scrollPhysics(),
+                              padding: padding,
+                              itemCount: _chapters.length,
                           separatorBuilder: (_, __) => const Divider(),
                           itemBuilder: (context, index) {
                             final chapter = _chapters[index];
+                            final Widget row = Row(
+                              children: [
+                                ExcludeSemantics(
+                                  child: Icon(
+                                    Icons.folder_outlined,
+                                    size: 24,
+                                    color: context.colors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    chapter.name,
+                                    style: context.textStyles.body(context.colors),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right,
+                                  size: 18,
+                                  color: context.colors.textSecondary,
+                                ),
+                              ],
+                            );
+
+                            Future<void> openChapter() async {
+                              HapticService.instance.open();
+                              await Navigator.of(context).push(
+                                buildShelfPageRoute(
+                                  builder: (_) => ChapterScreen(
+                                    chapter: chapter,
+                                    roomCreatedBy: widget.roomCreatedBy,
+                                  ),
+                                ),
+                              );
+                              if (mounted && _needsRefresh) {
+                                _needsRefresh = false;
+                                _load(useCache: false);
+                              }
+                            }
+
+                            if (PlatformSupport.isWindows) {
+                              return DesktopSelectableItem(
+                                key: ValueKey(chapter.id),
+                                isWindows: true,
+                                selected: _selectedChapterId == chapter.id,
+                                onSelect: () => _selectChapter(chapter.id),
+                                onOpen: openChapter,
+                                onLongPress: () {
+                                  HapticService.instance.longPress();
+                                  _showChapterActions(chapter);
+                                },
+                                onSecondaryTap: () => _showChapterActions(chapter),
+                                semanticLabel: chapter.name,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: AppSpacing.sm,
+                                ),
+                                child: row,
+                              );
+                            }
 
                             return Tactile(
-                              onTap: () async {
-                                HapticService.instance.open();
-                                await Navigator.of(context).push(
-                                  buildShelfPageRoute(
-                                    builder: (_) => ChapterScreen(
-                                      chapter: chapter,
-                                      roomCreatedBy: widget.roomCreatedBy,
-                                    ),
-                                  ),
-                                );
-                                if (mounted && _needsRefresh) {
-                                  _needsRefresh = false;
-                                  _load(useCache: false);
-                                }
-                              },
+                              onTap: openChapter,
                               onLongPress: () {
                                 HapticService.instance.longPress();
                                 _showChapterActions(chapter);
@@ -344,35 +415,14 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                 padding: const EdgeInsets.symmetric(
                                   vertical: AppSpacing.sm,
                                 ),
-                                child: Row(
-                                  children: [
-                                    ExcludeSemantics(
-                                      child: Icon(
-                                        Icons.folder_outlined,
-                                        size: 24,
-                                        color: context.colors.textSecondary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      child: Text(
-                                        chapter.name,
-                                        style: context.textStyles.body(context.colors),
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.chevron_right,
-                                      size: 18,
-                                      color: context.colors.textSecondary,
-                                    ),
-                                  ],
-                                ),
+                                child: row,
                               ),
                             );
                           },
                         ),
                       ),
                     ),
+                  ),
                     Positioned(
                       right: AppSpacing.containerMargin,
                       bottom: AppSpacing.containerMargin,

@@ -11,6 +11,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
+import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
 import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../rooms/widgets/room_card.dart';
@@ -27,6 +28,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late final ListLoadController<Room> _loader;
   bool _needsRefresh = false;
+  String? _selectedRoomId;
 
   List<Room> get _rooms => _loader.items;
   bool get _isLoading => _loader.isLoading;
@@ -70,10 +72,30 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _pruneSelection() {
+    if (_selectedRoomId != null &&
+        !_rooms.any((r) => r.id == _selectedRoomId)) {
+      _selectedRoomId = null;
+    }
+  }
+
+  void _selectRoom(String roomId) {
+    if (_selectedRoomId == roomId) return;
+    setState(() => _selectedRoomId = roomId);
+  }
+
+  void _clearRoomSelection() {
+    if (_selectedRoomId == null) return;
+    setState(() => _selectedRoomId = null);
+  }
+
   Future<void> _load({bool useCache = true}) async {
     final failedWithExistingData = await _loader.load(
       isMounted: () => mounted,
-      onChanged: () => setState(() {}),
+      onChanged: () {
+        _pruneSelection();
+        setState(() {});
+      },
       errorPrefix: 'Could not load your study rooms.\n',
       useCache: useCache,
     );
@@ -433,13 +455,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
           else
-            DesktopScrollPadding(
-              builder: (context, padding) => ShelfRefreshContainer(
-                onRefresh: () => _load(useCache: false),
-                child: ListView(
-                  physics: ShelfRefreshContainer.scrollPhysics(),
-                  padding: padding,
-                  children: [
+            DesktopClearSelectionArea(
+              onClear: _clearRoomSelection,
+              child: DesktopScrollPadding(
+                builder: (context, padding) => ShelfRefreshContainer(
+                  onRefresh: () => _load(useCache: false),
+                  child: ListView(
+                    physics: ShelfRefreshContainer.scrollPhysics(),
+                    padding: padding,
+                    children: [
                 Text(
                   'Good to see you',
                   style: context.textStyles.largeTitle(context.colors),
@@ -455,7 +479,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 else
                   for (final room in _rooms) ...[
                     RoomCard(
+                      key: ValueKey(room.id),
                       room: room,
+                      selected: _selectedRoomId == room.id,
+                      onSelect: () => _selectRoom(room.id),
                       onTap: () async {
                         HapticService.instance.open();
                         final leftRoom = await Navigator.of(context).push<bool>(
@@ -480,6 +507,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 const SizedBox(height: 80),
               ],
+                  ),
                 ),
               ),
             ),
