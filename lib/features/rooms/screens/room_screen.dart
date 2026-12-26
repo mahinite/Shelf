@@ -8,6 +8,7 @@ import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
+import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../subjects/models/subject.dart';
 import '../../subjects/widgets/subject_list_item.dart';
 import '../../subjects/screens/subject_screen.dart';
@@ -292,47 +293,59 @@ class _RoomScreenState extends State<RoomScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(
-                  child: Text(
-                    _error!,
-                    textAlign: TextAlign.center,
+              ? ShelfRefreshContainer(
+                  onRefresh: () => _load(useCache: false),
+                  child: ShelfRefreshContainer.centeredScrollable(
+                    child: Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 )
               : Stack(
                   children: [
                     if (_subjects.isEmpty)
-                      const Center(child: Text('No subjects yet.'))
-                    else
-                      ListView.separated(
-                        padding: const EdgeInsets.all(
-                          AppSpacing.containerMargin,
+                      ShelfRefreshContainer(
+                        onRefresh: () => _load(useCache: false),
+                        child: ShelfRefreshContainer.centeredScrollable(
+                          child: const Text('No subjects yet.'),
                         ),
-                        itemCount: _subjects.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: AppSpacing.md),
-                        itemBuilder: (context, index) {
-                          final subject = _subjects[index];
+                      )
+                    else
+                      ShelfRefreshContainer(
+                        onRefresh: () => _load(useCache: false),
+                        child: ListView.separated(
+                          physics: ShelfRefreshContainer.scrollPhysics(),
+                          padding: const EdgeInsets.all(
+                            AppSpacing.containerMargin,
+                          ),
+                          itemCount: _subjects.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: AppSpacing.md),
+                          itemBuilder: (context, index) {
+                            final subject = _subjects[index];
 
-                          return SubjectListItem(
-                            subject: subject,
-                            onTap: () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => SubjectScreen(
-                                    subject: subject,
-                                    roomCreatedBy: widget.room.createdBy,
+                            return SubjectListItem(
+                              subject: subject,
+                              onTap: () async {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => SubjectScreen(
+                                      subject: subject,
+                                      roomCreatedBy: widget.room.createdBy,
+                                    ),
                                   ),
-                                ),
-                              );
-                              if (mounted && _needsRefresh) {
-                                _needsRefresh = false;
-                                _load(useCache: false);
-                              }
-                            },
-                            onLongPress: () => _showSubjectActions(subject),
-                            onSecondaryTap: () => _showSubjectActions(subject),
-                          );
-                        },
+                                );
+                                if (mounted && _needsRefresh) {
+                                  _needsRefresh = false;
+                                  _load(useCache: false);
+                                }
+                              },
+                              onLongPress: () => _showSubjectActions(subject),
+                              onSecondaryTap: () => _showSubjectActions(subject),
+                            );
+                          },
+                        ),
                       ),
                     Positioned(
                       right: AppSpacing.containerMargin,

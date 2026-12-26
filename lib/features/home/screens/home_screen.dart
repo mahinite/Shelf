@@ -9,6 +9,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
+import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../rooms/widgets/room_card.dart';
 import '../../rooms/screens/room_screen.dart';
 import '../../rooms/models/room.dart';
@@ -409,24 +410,30 @@ class _HomeScreenState extends State<HomeScreen> {
               child: CircularProgressIndicator(),
             )
           else if (_error != null)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(
-                  AppSpacing.containerMargin,
-                ),
-                child: Text(
-                  _error!,
-                  style: context.textStyles.body(context.colors),
-                  textAlign: TextAlign.center,
+            ShelfRefreshContainer(
+              onRefresh: () => _load(useCache: false),
+              child: ShelfRefreshContainer.centeredScrollable(
+                child: Padding(
+                  padding: const EdgeInsets.all(
+                    AppSpacing.containerMargin,
+                  ),
+                  child: Text(
+                    _error!,
+                    style: context.textStyles.body(context.colors),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             )
           else
-            ListView(
-              padding: const EdgeInsets.all(
-                AppSpacing.containerMargin,
-              ),
-              children: [
+            ShelfRefreshContainer(
+              onRefresh: () => _load(useCache: false),
+              child: ListView(
+                physics: ShelfRefreshContainer.scrollPhysics(),
+                padding: const EdgeInsets.all(
+                  AppSpacing.containerMargin,
+                ),
+                children: [
                 Text(
                   'Good to see you',
                   style: context.textStyles.largeTitle(context.colors),
@@ -463,6 +470,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 const SizedBox(height: 80),
               ],
+              ),
             ),
           Positioned(
             right: AppSpacing.containerMargin,

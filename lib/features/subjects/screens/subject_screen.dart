@@ -10,6 +10,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
+import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../../core/widgets/tactile.dart';
 import '../../chapters/models/chapter.dart';
 import '../../chapters/screens/chapter_screen.dart';
@@ -281,74 +282,86 @@ class _SubjectScreenState extends State<SubjectScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(
-                  child: Text(
-                    _error!,
-                    style: context.textStyles.body(context.colors),
-                    textAlign: TextAlign.center,
+              ? ShelfRefreshContainer(
+                  onRefresh: () => _load(useCache: false),
+                  child: ShelfRefreshContainer.centeredScrollable(
+                    child: Text(
+                      _error!,
+                      style: context.textStyles.body(context.colors),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 )
               : Stack(
                   children: [
                     if (_chapters.isEmpty)
-                      const Center(child: Text('No chapters yet.'))
-                    else
-                      ListView.separated(
-                        padding: const EdgeInsets.all(
-                          AppSpacing.containerMargin,
+                      ShelfRefreshContainer(
+                        onRefresh: () => _load(useCache: false),
+                        child: ShelfRefreshContainer.centeredScrollable(
+                          child: const Text('No chapters yet.'),
                         ),
-                        itemCount: _chapters.length,
-                        separatorBuilder: (_, __) => const Divider(),
-                        itemBuilder: (context, index) {
-                          final chapter = _chapters[index];
+                      )
+                    else
+                      ShelfRefreshContainer(
+                        onRefresh: () => _load(useCache: false),
+                        child: ListView.separated(
+                          physics: ShelfRefreshContainer.scrollPhysics(),
+                          padding: const EdgeInsets.all(
+                            AppSpacing.containerMargin,
+                          ),
+                          itemCount: _chapters.length,
+                          separatorBuilder: (_, __) => const Divider(),
+                          itemBuilder: (context, index) {
+                            final chapter = _chapters[index];
 
-                          return Tactile(
-                            onTap: () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ChapterScreen(
-                                    chapter: chapter,
-                                    roomCreatedBy: widget.roomCreatedBy,
+                            return Tactile(
+                              onTap: () async {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ChapterScreen(
+                                      chapter: chapter,
+                                      roomCreatedBy: widget.roomCreatedBy,
+                                    ),
                                   ),
+                                );
+                                if (mounted && _needsRefresh) {
+                                  _needsRefresh = false;
+                                  _load(useCache: false);
+                                }
+                              },
+                              onLongPress: () => _showChapterActions(chapter),
+                              onSecondaryTap: () => _showChapterActions(chapter),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.sm,
                                 ),
-                              );
-                              if (mounted && _needsRefresh) {
-                                _needsRefresh = false;
-                                _load(useCache: false);
-                              }
-                            },
-                            onLongPress: () => _showChapterActions(chapter),
-                            onSecondaryTap: () => _showChapterActions(chapter),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: AppSpacing.sm,
-                              ),
-                              child: Row(
-                                children: [
-                                  ExcludeSemantics(
-                                    child: Icon(
-                                      Icons.folder_outlined,
-                                      size: 24,
+                                child: Row(
+                                  children: [
+                                    ExcludeSemantics(
+                                      child: Icon(
+                                        Icons.folder_outlined,
+                                        size: 24,
+                                        color: context.colors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Text(
+                                        chapter.name,
+                                        style: context.textStyles.body(context.colors),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right,
+                                      size: 18,
                                       color: context.colors.textSecondary,
                                     ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.md),
-                                  Expanded(
-                                    child: Text(
-                                      chapter.name,
-                                      style: context.textStyles.body(context.colors),
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    size: 18,
-                                    color: context.colors.textSecondary,
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
                     Positioned(
                       right: AppSpacing.containerMargin,
