@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/subject.dart';
+import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
@@ -317,7 +318,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                             return Tactile(
                               onTap: () async {
                                 await Navigator.of(context).push(
-                                  MaterialPageRoute(
+                                  buildShelfPageRoute(
                                     builder: (_) => ChapterScreen(
                                       chapter: chapter,
                                       roomCreatedBy: widget.roomCreatedBy,

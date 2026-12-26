@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/chapter.dart';
 import '../../documents/models/document.dart';
 import '../../documents/services/document_download_service.dart';
+import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/document_cache_manager.dart';
 import '../../../core/services/library_refresh.dart';
@@ -238,7 +239,7 @@ class _ChapterScreenState extends State<ChapterScreen> {
     Document document,
   ) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      buildShelfPageRoute(
         builder: (_) => DocumentScreen(document: document, roomCreatedBy: widget.roomCreatedBy),
       ),
     );

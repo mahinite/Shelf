@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/room.dart';
+import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
@@ -329,7 +330,7 @@ class _RoomScreenState extends State<RoomScreen> {
                               subject: subject,
                               onTap: () async {
                                 await Navigator.of(context).push(
-                                  MaterialPageRoute(
+                                  buildShelfPageRoute(
                                     builder: (_) => SubjectScreen(
                                       subject: subject,
                                       roomCreatedBy: widget.room.createdBy,

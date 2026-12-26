@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../platform/platform_support.dart';
 
-/// Builds a route using Shelf's Stage 3.2 preview transition on Android, or a
-/// standard [MaterialPageRoute] on other platforms (keeping Windows unchanged).
-Route<T> buildShelfPreviewRoute<T>({
+/// Builds a route using Shelf's Android hierarchy transition when running on
+/// Android, or a standard [MaterialPageRoute] on other platforms (keeping
+/// Windows unchanged).
+Route<T> buildShelfPageRoute<T>({
   required WidgetBuilder builder,
   RouteSettings? settings,
   bool? useAndroidTransition,
@@ -16,20 +17,20 @@ Route<T> buildShelfPreviewRoute<T>({
       settings: settings,
     );
   }
-  return ShelfPreviewPageRoute<T>(
+  return ShelfPageRoute<T>(
     builder: builder,
     settings: settings,
   );
 }
 
-/// Subtle Android-only preview transition (Home → Room): gentle fade-in plus
-/// a small horizontal drift toward the destination, reversing smoothly on pop.
+/// Subtle Android-only library hierarchy transition: gentle fade-in plus a
+/// small horizontal drift toward the destination, reversing smoothly on pop.
 ///
 /// Extends [MaterialPageRoute] so system back navigation, pop return values,
-/// and transitions to child [MaterialPageRoute] screens continue working
+/// and transitions to standard [MaterialPageRoute] screens continue working
 /// without stacking a second custom transition.
-class ShelfPreviewPageRoute<T> extends MaterialPageRoute<T> {
-  ShelfPreviewPageRoute({
+class ShelfPageRoute<T> extends MaterialPageRoute<T> {
+  ShelfPageRoute({
     required super.builder,
     super.settings,
   });

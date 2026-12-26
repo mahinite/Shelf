@@ -368,7 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
         );
 
         final leftRoom = await Navigator.of(context).push<bool>(
-          buildShelfPreviewRoute<bool>(
+          buildShelfPageRoute<bool>(
             builder: (_) => RoomScreen(room: room),
           ),
         );
@@ -453,7 +453,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       room: room,
                       onTap: () async {
                         final leftRoom = await Navigator.of(context).push<bool>(
-                          buildShelfPreviewRoute<bool>(
+                          buildShelfPageRoute<bool>(
                             builder: (_) => RoomScreen(
                               room: room,
                             ),
