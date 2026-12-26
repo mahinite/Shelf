@@ -15,11 +15,20 @@ class NotebookBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return ColoredBox(
       color: context.colors.background,
-      child: CustomPaint(
-        painter: _GridPainter(gridLineColor: context.colors.gridLine),
-        child: child,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _GridPainter(gridLineColor: context.colors.gridLine),
+              ),
+            ),
+          ),
+          child,
+        ],
       ),
     );
   }
@@ -44,5 +53,6 @@ class _GridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GridPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GridPainter oldDelegate) =>
+      oldDelegate.gridLineColor != gridLineColor;
 }

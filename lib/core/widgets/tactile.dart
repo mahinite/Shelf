@@ -25,33 +25,59 @@ class _TactileState extends State<Tactile> {
   bool _pressed = false;
 
   void _setPressed(bool value) {
-    if (widget.onTap == null) return;
+    if (value && widget.onTap == null) return;
+    if (_pressed == value) return;
     setState(() => _pressed = value);
   }
 
   @override
+  void didUpdateWidget(covariant Tactile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onTap == null && _pressed) {
+      _pressed = false;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && _pressed) {
+      _pressed = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final child = GestureDetector(
+    final bool interactive = widget.onTap != null;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bool animateScale = interactive && !reduceMotion;
+
+    final Widget content = animateScale
+        ? AnimatedScale(
+            scale: _pressed ? 0.96 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: widget.child,
+          )
+        : widget.child;
+
+    final Widget gesture = GestureDetector(
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
+      onLongPressStart: animateScale ? (_) => _setPressed(false) : null,
       onSecondaryTap: widget.onSecondaryTap,
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: widget.child,
-      ),
+      onTapDown: animateScale ? (_) => _setPressed(true) : null,
+      onTapUp: animateScale ? (_) => _setPressed(false) : null,
+      onTapCancel: animateScale ? () => _setPressed(false) : null,
+      child: content,
     );
 
-    if (widget.onTap != null) {
+    if (interactive) {
       return MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: child,
+        child: gesture,
       );
     }
-    return child;
+    return gesture;
   }
 }
