@@ -11,6 +11,7 @@ import 'features/auth/screens/login_screen.dart';
 import 'features/home/screens/home_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/crash_logger.dart';
+import 'core/services/haptic_service.dart';
 import 'core/services/theme_notifier.dart';
 import 'core/services/update_service.dart';
 import 'core/platform/platform_support.dart';
@@ -88,9 +89,9 @@ Future<void> main() async {
     );
   }
 
-  // Load the persisted theme mode before runApp so MaterialApp's first
-  // frame already uses the saved mode.
+  // Load persisted preferences before runApp so the first frame uses them.
   await ThemeModeNotifier.instance.load();
+  await HapticService.instance.load();
 
   runApp(const ShelfApp());
 }

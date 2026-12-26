@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/room.dart';
 import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/haptic_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -133,6 +134,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 final trimmed = controller.text.trim();
 
                 if (trimmed.isNotEmpty) {
+                  HapticService.instance.action();
                   Navigator.of(context).pop(trimmed);
                 }
               },
@@ -329,6 +331,7 @@ class _RoomScreenState extends State<RoomScreen> {
                             return SubjectListItem(
                               subject: subject,
                               onTap: () async {
+                                HapticService.instance.open();
                                 await Navigator.of(context).push(
                                   buildShelfPageRoute(
                                     builder: (_) => SubjectScreen(
@@ -342,7 +345,10 @@ class _RoomScreenState extends State<RoomScreen> {
                                   _load(useCache: false);
                                 }
                               },
-                              onLongPress: () => _showSubjectActions(subject),
+                              onLongPress: () {
+                                HapticService.instance.longPress();
+                                _showSubjectActions(subject);
+                              },
                               onSecondaryTap: () => _showSubjectActions(subject),
                             );
                           },

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/subject.dart';
 import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/haptic_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -135,6 +136,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                 final trimmed = controller.text.trim();
 
                 if (trimmed.isNotEmpty) {
+                  HapticService.instance.action();
                   Navigator.of(context).pop(trimmed);
                 }
               },
@@ -317,6 +319,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
 
                             return Tactile(
                               onTap: () async {
+                                HapticService.instance.open();
                                 await Navigator.of(context).push(
                                   buildShelfPageRoute(
                                     builder: (_) => ChapterScreen(
@@ -330,7 +333,10 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                   _load(useCache: false);
                                 }
                               },
-                              onLongPress: () => _showChapterActions(chapter),
+                              onLongPress: () {
+                                HapticService.instance.longPress();
+                                _showChapterActions(chapter);
+                              },
                               onSecondaryTap: () => _showChapterActions(chapter),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(

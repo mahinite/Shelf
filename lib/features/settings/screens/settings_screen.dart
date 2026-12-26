@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/services/crash_logger.dart';
+import '../../../core/services/haptic_service.dart';
 import '../../../core/services/theme_notifier.dart';
 import '../../../core/network/worker_client.dart';
 import '../../../core/platform/platform_support.dart';
@@ -100,6 +101,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 );
               },
             ),
+            if (PlatformSupport.isAndroid)
+              ValueListenableBuilder<bool>(
+                valueListenable: HapticService.instance,
+                builder: (context, enabled, _) {
+                  return SwitchListTile(
+                    secondary: const Icon(Icons.vibration_outlined),
+                    title: const Text('Haptics'),
+                    subtitle: Text(
+                      enabled ? 'On' : 'Off',
+                      style: context.textStyles.bodySecondary(context.colors),
+                    ),
+                    value: enabled,
+                    onChanged: (value) => HapticService.instance.setEnabled(value),
+                  );
+                },
+              ),
             const SizedBox(height: AppSpacing.xl),
             const Divider(),
             const SizedBox(height: AppSpacing.md),

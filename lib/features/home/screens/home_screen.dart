@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/haptic_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -147,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 final trimmed = controller.text.trim();
 
                 if (trimmed.isNotEmpty) {
+                  HapticService.instance.action();
                   Navigator.of(context).pop(trimmed);
                 }
               },
@@ -323,6 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: () {
                 final trimmed = controller.text.trim().toUpperCase();
                 if (trimmed.isNotEmpty) {
+                  HapticService.instance.action();
                   Navigator.of(context).pop(trimmed);
                 }
               },
@@ -452,6 +455,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     RoomCard(
                       room: room,
                       onTap: () async {
+                        HapticService.instance.open();
                         final leftRoom = await Navigator.of(context).push<bool>(
                           buildShelfPageRoute<bool>(
                             builder: (_) => RoomScreen(
@@ -464,7 +468,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           _load(useCache: false);
                         }
                       },
-                      onLongPress: () => _showRoomActions(room),
+                      onLongPress: () {
+                        HapticService.instance.longPress();
+                        _showRoomActions(room);
+                      },
                       onSecondaryTap: () => _showRoomActions(room),
                     ),
                     const SizedBox(height: AppSpacing.md),

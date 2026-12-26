@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import '../services/library_refresh.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/notebook_background.dart';
@@ -117,7 +118,12 @@ Future<void> _handleScanTap(BuildContext context) async {
       body: child,
       bottomNavigationBar: BottomActionBar(
         onHomeTap: () => _goHome(context),
-        onScanTap: canScan ? () => _handleScanTap(context) : () {},
+        onScanTap: canScan
+            ? () {
+                HapticService.instance.action();
+                _handleScanTap(context);
+              }
+            : () {},
         onSettingsTap: () => _goToSettings(context),
         showScan: canScan,
       ),

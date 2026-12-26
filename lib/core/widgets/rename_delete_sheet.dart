@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/services/haptic_service.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/shelf_colors.dart';
 
@@ -95,6 +96,7 @@ class RenameDeleteSheet extends StatelessWidget {
             onPressed: () {
               final trimmed = controller.text.trim();
               if (trimmed.isNotEmpty && trimmed != currentName) {
+                HapticService.instance.action();
                 Navigator.of(context).pop();
                 onRename!(trimmed);
               } else {
@@ -132,6 +134,7 @@ class RenameDeleteSheet extends StatelessWidget {
               foregroundColor: context.colors.onDestructive,
             ),
             onPressed: () {
+              HapticService.instance.action();
               Navigator.of(context).pop();
               onDelete!();
             },

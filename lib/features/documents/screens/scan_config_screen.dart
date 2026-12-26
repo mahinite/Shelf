@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/tactile.dart';
+import '../../../core/services/haptic_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../documents/services/scan_service.dart';
 import '../../chapters/models/chapter.dart';
@@ -231,7 +232,12 @@ void _selectDocument() async {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.containerMargin),
             child: Tactile(
-              onTap: isButtonActive ? _save : null,
+              onTap: isButtonActive
+                  ? () {
+                      HapticService.instance.action();
+                      _save();
+                    }
+                  : null,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),

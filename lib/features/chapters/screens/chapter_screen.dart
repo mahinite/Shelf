@@ -6,6 +6,7 @@ import '../../documents/models/document.dart';
 import '../../documents/services/document_download_service.dart';
 import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/haptic_service.dart';
 import '../../../core/services/document_cache_manager.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
@@ -225,7 +226,10 @@ class _ChapterScreenState extends State<ChapterScreen> {
                           return DocumentListItem(
                             document: document,
                             onTap: () => _openDocument(context, document),
-                            onLongPress: () => _showDocumentActions(document),
+                            onLongPress: () {
+                              HapticService.instance.longPress();
+                              _showDocumentActions(document);
+                            },
                             onSecondaryTap: () => _showDocumentActions(document),
                           );
                         },
@@ -238,6 +242,7 @@ class _ChapterScreenState extends State<ChapterScreen> {
     BuildContext context,
     Document document,
   ) async {
+    HapticService.instance.open();
     await Navigator.of(context).push(
       buildShelfPageRoute(
         builder: (_) => DocumentScreen(document: document, roomCreatedBy: widget.roomCreatedBy),
