@@ -36,8 +36,11 @@ class AppColors {
       0xFF181919); // DESIGN.md 'primary' (prose conflicts: charcoal 2D2D2D)
   static const onPrimaryButton =
       Color(0xFFFFFFFF); // DESIGN.md 'on-primary' (prose conflicts: cream text)
-  // Destructive (delete) color — DESIGN.md 'error'
+  // Destructive (delete) colors — DESIGN.md 'error' / M3 dark 'error' & 'on-error'
   static const destructive = Color(0xFFBA1A1A);
+  static const onDestructive = Color(0xFFFFFFFF);
+  static const destructiveDark = Color(0xFFFFB4AB);
+  static const onDestructiveDark = Color(0xFF690005);
 
   // Subject accents — used sparingly (side borders, pips, underlines).
   // Rooms are intentionally NOT assigned a color from this set.

@@ -4,7 +4,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/widgets/app_scaffold.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -73,8 +72,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: const Icon(Icons.delete_forever_outlined),
               title: const Text('Delete Account'),
-              textColor: AppColors.destructive,
-              iconColor: AppColors.destructive,
+              textColor: context.colors.destructive,
+              iconColor: context.colors.destructive,
               onTap: _showDeleteAccountDialog,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -317,7 +316,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.destructive,
+                    backgroundColor: context.colors.destructive,
+                    foregroundColor: context.colors.onDestructive,
                   ),
                   onPressed: (isLoading || confirmController.text != 'DELETE')
                       ? null
@@ -338,12 +338,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           }
                         },
                   child: isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.colors.onDestructive,
                           ),
                         )
                       : const Text('Delete Account'),

@@ -41,8 +41,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryButton,
-          foregroundColor: AppColors.onPrimaryButton,
+          backgroundColor: c.accent,
+          foregroundColor: c.onAccent,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
           shape: RoundedRectangleBorder(
@@ -163,8 +163,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryButton,
-          foregroundColor: AppColors.onPrimaryButton,
+          backgroundColor: c.accent,
+          foregroundColor: c.onAccent,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
           shape: RoundedRectangleBorder(

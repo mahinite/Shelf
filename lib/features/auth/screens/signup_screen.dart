@@ -5,7 +5,6 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/notebook_background.dart';
 import '../../../core/theme/shelf_colors.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/platform/platform_support.dart';
 
 class SignUpScreen extends StatefulWidget {
@@ -192,14 +191,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _signUp,
                         child: _isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 height: 20,
                                 width: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColors.onPrimaryButton,
-                                  ),
+                                  color: context.colors.onAccent,
                                 ),
                               )
                             : const Text('Create Account'),

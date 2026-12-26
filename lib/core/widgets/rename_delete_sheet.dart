@@ -127,7 +127,10 @@ class RenameDeleteSheet extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: context.colors.destructive),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.colors.destructive,
+              foregroundColor: context.colors.onDestructive,
+            ),
             onPressed: () {
               Navigator.of(context).pop();
               onDelete!();

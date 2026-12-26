@@ -9,7 +9,6 @@ import '../models/document.dart';
 import '../services/document_download_service.dart';
 import '../../../core/services/document_cache_manager.dart';
 import '../../../core/platform/platform_support.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -197,7 +196,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
                     vertical: AppSpacing.md,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryButton,
+                    color: context.colors.accent,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 
 import '../../../core/widgets/app_scaffold.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -142,6 +141,12 @@ void _selectDocument() async {
     final bool canSave = _mode == _ConfigMode.newDocument
         ? (_title?.isNotEmpty == true && _selectedChapter != null)
         : (_selectedDocument != null);
+    final bool isButtonActive = canSave && !_isSaving;
+    final Color buttonBg =
+        isButtonActive ? context.colors.accent : context.colors.surfaceSubtle;
+    final Color buttonFg = isButtonActive
+        ? context.colors.onAccent
+        : context.colors.textSecondary;
 
     return AppScaffold(
       title: 'Scan Config',
@@ -158,9 +163,11 @@ void _selectDocument() async {
                 });
               },
               borderRadius: BorderRadius.circular(AppRadius.md),
-              fillColor: AppColors.primaryButton,
-              selectedColor: AppColors.onPrimaryButton,
-              color: AppColors.textPrimary,
+              fillColor: context.colors.accent,
+              selectedColor: context.colors.onAccent,
+              color: context.colors.textPrimary,
+              borderColor: context.colors.border,
+              selectedBorderColor: context.colors.accent,
               children: const [
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
@@ -186,13 +193,13 @@ void _selectDocument() async {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.containerMargin),
             child: Tactile(
-              onTap: canSave && !_isSaving ? _save : null,
+              onTap: isButtonActive ? _save : null,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: canSave && !_isSaving ? AppColors.primaryButton : AppColors.border,
+                  color: buttonBg,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: _isSaving
@@ -200,23 +207,26 @@ void _selectDocument() async {
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const SizedBox(
+                          SizedBox(
                             height: 20,
                             width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimaryButton),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: buttonFg,
+                            ),
                           ),
                           if (_progressLabel != null) ...[
                             const SizedBox(width: AppSpacing.md),
                             Text(
                               _progressLabel!,
-                              style: context.textStyles.buttonLabel(context.colors).copyWith(color: context.colors.onAccent),
+                              style: context.textStyles.buttonLabel(context.colors).copyWith(color: buttonFg),
                             ),
                           ],
                         ],
                       )
                     : Text(
                         'Save',
-                        style: context.textStyles.buttonLabel(context.colors).copyWith(color: canSave ? context.colors.onAccent : context.colors.textSecondary),
+                        style: context.textStyles.buttonLabel(context.colors).copyWith(color: buttonFg),
                       ),
               ),
             ),
@@ -242,7 +252,7 @@ void _selectDocument() async {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: context.colors.border),
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
@@ -252,7 +262,7 @@ void _selectDocument() async {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   child: Text(_selectedChapter?.name ?? 'Choose location'),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                Icon(Icons.chevron_right, color: context.colors.textSecondary),
               ],
             ),
           ),
@@ -270,7 +280,7 @@ void _selectDocument() async {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: context.colors.border),
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
@@ -280,7 +290,7 @@ void _selectDocument() async {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   child: Text(_selectedDocument?.title ?? 'Choose document'),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                Icon(Icons.chevron_right, color: context.colors.textSecondary),
               ],
             ),
           ),

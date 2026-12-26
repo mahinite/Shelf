@@ -25,6 +25,7 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
     required this.accent,
     required this.onAccent,
     required this.destructive,
+    required this.onDestructive,
   });
 
   /// Page/scaffold and app bar background.
@@ -61,6 +62,9 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
   /// Destructive actions (delete).
   final Color destructive;
 
+  /// Text/icons rendered on [destructive].
+  final Color onDestructive;
+
   static final ShelfColors light = ShelfColors(
     background: AppColors.background,
     surface: AppColors.surfaceCard,
@@ -73,6 +77,7 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
     accent: AppColors.primaryButton,
     onAccent: AppColors.onPrimaryButton,
     destructive: AppColors.destructive,
+    onDestructive: AppColors.onDestructive,
   );
 
   static final ShelfColors dark = ShelfColors(
@@ -86,7 +91,8 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
     textSecondary: AppColors.textSecondaryDark,
     accent: AppColors.primaryFixedDim,
     onAccent: AppColors.backgroundDark,
-    destructive: AppColors.destructive,
+    destructive: AppColors.destructiveDark,
+    onDestructive: AppColors.onDestructiveDark,
   );
 
   @override
@@ -102,6 +108,7 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
     Color? accent,
     Color? onAccent,
     Color? destructive,
+    Color? onDestructive,
   }) {
     return ShelfColors(
       background: background ?? this.background,
@@ -115,6 +122,7 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
       accent: accent ?? this.accent,
       onAccent: onAccent ?? this.onAccent,
       destructive: destructive ?? this.destructive,
+      onDestructive: onDestructive ?? this.onDestructive,
     );
   }
 
@@ -135,6 +143,7 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
       accent: Color.lerp(accent, other.accent, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       destructive: Color.lerp(destructive, other.destructive, t)!,
+      onDestructive: Color.lerp(onDestructive, other.onDestructive, t)!,
     );
   }
 
@@ -151,12 +160,13 @@ class ShelfColors extends ThemeExtension<ShelfColors> {
       other.textSecondary == textSecondary &&
       other.accent == accent &&
       other.onAccent == onAccent &&
-      other.destructive == destructive;
+      other.destructive == destructive &&
+      other.onDestructive == onDestructive;
 
   @override
   int get hashCode => Object.hash(background, surface, surfaceSubtle, border,
       divider, gridLine, textPrimary, textSecondary, accent, onAccent,
-      destructive);
+      destructive, onDestructive);
 }
 
 extension ShelfColorsX on BuildContext {

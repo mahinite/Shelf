@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/core/theme/shelf_colors.dart';
 import 'package:shelf/core/theme/app_text_styles.dart';
 import 'package:shelf/core/theme/app_colors.dart';
 import 'package:shelf/core/theme/app_spacing.dart';
+import 'package:shelf/core/theme/app_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +49,7 @@ void main() {
 
       // Destructive
       expect(c.destructive, equals(AppColors.destructive));
+      expect(c.onDestructive, equals(AppColors.onDestructive));
     });
 
     test('ShelfColors.dark matches current DESIGN.md-aligned primitives', () {
@@ -78,7 +81,8 @@ void main() {
       expect(c.onAccent, equals(AppColors.backgroundDark));
 
       // Destructive
-      expect(c.destructive, equals(AppColors.destructive));
+      expect(c.destructive, equals(AppColors.destructiveDark));
+      expect(c.onDestructive, equals(AppColors.onDestructiveDark));
     });
   });
 
@@ -113,8 +117,8 @@ void main() {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryButton,
-            foregroundColor: AppColors.onPrimaryButton,
+            backgroundColor: c.accent,
+            foregroundColor: c.onAccent,
             elevation: 0,
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             shape: RoundedRectangleBorder(
@@ -289,8 +293,8 @@ void main() {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryButton,
-            foregroundColor: AppColors.onPrimaryButton,
+            backgroundColor: c.accent,
+            foregroundColor: c.onAccent,
             elevation: 0,
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             shape: RoundedRectangleBorder(
@@ -434,7 +438,83 @@ void main() {
     });
   });
 
+  group('AppTheme Stage 1.1 button alignment', () {
+    test('light elevatedButtonTheme uses light accent and onAccent', () {
+      final style = AppTheme.theme.elevatedButtonTheme.style;
+      expect(style?.backgroundColor?.resolve({}), equals(ShelfColors.light.accent));
+      expect(style?.foregroundColor?.resolve({}), equals(ShelfColors.light.onAccent));
+    });
+
+    test('dark elevatedButtonTheme uses dark accent and onAccent', () {
+      final style = AppTheme.darkTheme.elevatedButtonTheme.style;
+      expect(style?.backgroundColor?.resolve({}), equals(ShelfColors.dark.accent));
+      expect(style?.foregroundColor?.resolve({}), equals(ShelfColors.dark.onAccent));
+    });
+  });
+
+  group('WCAG contrast ratios (Stage 1.1)', () {
+    double linearize(double channel) {
+      return channel <= 0.03928
+          ? channel / 12.92
+          : math.pow((channel + 0.055) / 1.055, 2.4).toDouble();
+    }
+
+    double luminance(Color color) {
+      return 0.2126 * linearize(color.r) +
+          0.7152 * linearize(color.g) +
+          0.0722 * linearize(color.b);
+    }
+
+    double contrastRatio(Color fg, Color bg) {
+      final l1 = luminance(fg);
+      final l2 = luminance(bg);
+      final lighter = math.max(l1, l2);
+      final darker = math.min(l1, l2);
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    void verifyPaletteContrast(String label, ShelfColors c) {
+      test('$label text and button pairs meet WCAG 2.1 targets', () {
+        // Normal text (>= 4.5:1)
+        expect(contrastRatio(c.textPrimary, c.background), greaterThanOrEqualTo(4.5),
+            reason: '$label textPrimary on background');
+        expect(contrastRatio(c.textSecondary, c.background), greaterThanOrEqualTo(4.5),
+            reason: '$label textSecondary on background');
+        expect(contrastRatio(c.textPrimary, c.surface), greaterThanOrEqualTo(4.5),
+            reason: '$label textPrimary on surface');
+        expect(contrastRatio(c.textSecondary, c.surface), greaterThanOrEqualTo(4.5),
+            reason: '$label textSecondary on surface');
+
+        // Destructive text/icons on background/surface and onDestructive on destructive
+        expect(contrastRatio(c.destructive, c.background), greaterThanOrEqualTo(4.5),
+            reason: '$label destructive on background');
+        expect(contrastRatio(c.destructive, c.surface), greaterThanOrEqualTo(4.5),
+            reason: '$label destructive on surface');
+        expect(contrastRatio(c.onDestructive, c.destructive), greaterThanOrEqualTo(4.5),
+            reason: '$label onDestructive on destructive');
+
+        // Primary button / accent pairs
+        expect(contrastRatio(c.onAccent, c.accent), greaterThanOrEqualTo(4.5),
+            reason: '$label onAccent on accent');
+
+        // Disabled/saving Save button surfaceSubtle over background
+        final compositedSubtle = Color.alphaBlend(c.surfaceSubtle, c.background);
+        expect(contrastRatio(c.textSecondary, compositedSubtle), greaterThanOrEqualTo(4.5),
+            reason: '$label textSecondary on composited surfaceSubtle');
+
+        // Non-text button fill separation (>= 3.0:1)
+        expect(contrastRatio(c.accent, c.background), greaterThanOrEqualTo(3.0),
+            reason: '$label accent button fill vs background');
+        expect(contrastRatio(c.accent, c.surface), greaterThanOrEqualTo(3.0),
+            reason: '$label accent button fill vs surface');
+      });
+    }
+
+    verifyPaletteContrast('light', ShelfColors.light);
+    verifyPaletteContrast('dark', ShelfColors.dark);
+  });
+
   // Note: AppTextStyles theme-awareness tests require google_fonts font loading
   // which needs a widget test zone. These are validated in widget_test.dart.
-  // The token value and component slot tests above are the critical regression guards.
+  // The token value, component slot, and contrast tests above are the critical regression guards.
 }

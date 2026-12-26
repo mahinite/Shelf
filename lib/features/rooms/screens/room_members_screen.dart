@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/services.dart';
 
 import '../models/room.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -67,7 +66,10 @@ actions: [
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: context.colors.destructive),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.colors.destructive,
+                foregroundColor: context.colors.onDestructive,
+              ),
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('Leave'),
             ),
@@ -115,7 +117,10 @@ actions: [
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: context.colors.destructive),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.colors.destructive,
+                foregroundColor: context.colors.onDestructive,
+              ),
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('Remove'),
             ),
@@ -515,7 +520,7 @@ actions: [
                     return Material(
                       color: Colors.transparent,
                       child: ListTile(
-                        leading: const Icon(Icons.logout, color: AppColors.destructive),
+                        leading: Icon(Icons.logout, color: context.colors.destructive),
                         title: Text(
                           'Leave Room',
                           style: context.textStyles.body(context.colors).copyWith(color: context.colors.destructive),
@@ -561,7 +566,7 @@ actions: [
                           )
                         else if (_isCreator && !isCurrentUser)
                           IconButton(
-                            icon: const Icon(Icons.person_remove, color: AppColors.destructive),
+                            icon: Icon(Icons.person_remove, color: context.colors.destructive),
                             onPressed: () => _removeMember(member),
                             tooltip: 'Remove member',
                           ),
