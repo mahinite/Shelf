@@ -17,12 +17,10 @@ class ChapterScreen extends StatefulWidget {
   const ChapterScreen({
     super.key,
     required this.chapter,
-    required this.accent,
     required this.roomCreatedBy,
   });
 
   final Chapter chapter;
-  final Color accent;
   final String roomCreatedBy;
 
   @override
@@ -190,7 +188,6 @@ class _ChapterScreenState extends State<ChapterScreen> {
 
                         return DocumentListItem(
                           document: document,
-                          accent: widget.accent,
                           onTap: () => _openDocument(context, document),
                           onLongPress: () => _showDocumentActions(document),
                           onSecondaryTap: () => _showDocumentActions(document),

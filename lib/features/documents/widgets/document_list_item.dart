@@ -4,7 +4,6 @@ import '../models/document.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
-import '../../../core/widgets/pdf_badge_icon.dart';
 import '../../../core/widgets/tactile.dart';
 
 /// A single row representing a document inside a chapter.
@@ -13,14 +12,12 @@ class DocumentListItem extends StatelessWidget {
     super.key,
     required this.document,
     required this.onTap,
-    this.accent,
     this.onLongPress,
     this.onSecondaryTap,
   });
 
   final Document document;
   final VoidCallback onTap;
-  final Color? accent;
   final VoidCallback? onLongPress;
   final VoidCallback? onSecondaryTap;
 
@@ -36,20 +33,14 @@ class DocumentListItem extends StatelessWidget {
         ),
         child: Row(
           children: [
-            if (accent != null) ...[
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: accent,
-                  shape: BoxShape.circle,
-                ),
+            ExcludeSemantics(
+              child: Icon(
+                Icons.picture_as_pdf_outlined,
+                size: 24,
+                color: context.colors.textSecondary,
               ),
-              const SizedBox(width: AppSpacing.sm),
-            ] else ...[
-              const PdfBadgeIcon(size: 24),
-              const SizedBox(width: AppSpacing.sm),
-            ],
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
                 document.title,

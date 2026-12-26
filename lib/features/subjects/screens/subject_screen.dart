@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/subject.dart';
 import '../../../core/services/cache_service.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -245,8 +244,6 @@ class _SubjectScreenState extends State<SubjectScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.subjectAccent(widget.subject.name);
-
     return AppScaffold(
       title: widget.subject.name,
       showBackButton: true,
@@ -280,7 +277,6 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                 MaterialPageRoute(
                                   builder: (_) => ChapterScreen(
                                     chapter: chapter,
-                                    accent: accent,
                                     roomCreatedBy: widget.roomCreatedBy,
                                   ),
                                 ),
@@ -294,27 +290,24 @@ class _SubjectScreenState extends State<SubjectScreen> {
                               ),
                               child: Row(
                                 children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    margin: const EdgeInsets.only(
-                                      right: AppSpacing.sm,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: accent,
-                                      shape: BoxShape.circle,
+                                  ExcludeSemantics(
+                                    child: Icon(
+                                      Icons.folder_outlined,
+                                      size: 24,
+                                      color: context.colors.textSecondary,
                                     ),
                                   ),
+                                  const SizedBox(width: AppSpacing.md),
                                   Expanded(
                                     child: Text(
                                       chapter.name,
                                       style: context.textStyles.body(context.colors),
                                     ),
                                   ),
-                                  const Icon(
+                                  Icon(
                                     Icons.chevron_right,
                                     size: 18,
-                                    color: AppColors.textSecondary,
+                                    color: context.colors.textSecondary,
                                   ),
                                 ],
                               ),

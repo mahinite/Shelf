@@ -42,14 +42,6 @@ class AppColors {
   static const destructiveDark = Color(0xFFFFB4AB);
   static const onDestructiveDark = Color(0xFF690005);
 
-  // Subject accents — used sparingly (side borders, pips, underlines).
-  // Rooms are intentionally NOT assigned a color from this set.
-  static const mathAccent = Color(0xFF8A9A7E); // Sage Green
-  static const physicsAccent = Color(0xFF7C93A8); // Dusty Blue
-  static const literatureAccent = Color(0xFFC97B63); // Muted Coral
-  static const chemistryAccent = Color(0xFFB08D57); // Warm Ochre
-  static const historyAccent = Color(0xFF9E7B8C); // Muted Plum
-
   // Base surface (dark) — DESIGN.md 'inverse-surface'
   static const backgroundDark = Color(0xFF303031);
   // Approximation: ~1 tonal step lighter than backgroundDark, preserving
@@ -70,25 +62,4 @@ class AppColors {
 
   // Primary action (dark) — DESIGN.md 'primary-fixed-dim' (dark-mode accent)
   static const primaryFixedDim = Color(0xFFC8C6C6);
-
-  /// Looks up a subject's accent color by subject name.
-  /// Falls back to textSecondary (neutral) for unrecognized subjects,
-  /// rather than guessing a color.
-  static Color subjectAccent(String subjectName) {
-    switch (subjectName.toLowerCase()) {
-      case 'math':
-      case 'mathematics':
-        return mathAccent;
-      case 'physics':
-        return physicsAccent;
-      case 'literature':
-        return literatureAccent;
-      case 'chemistry':
-        return chemistryAccent;
-      case 'history':
-        return historyAccent;
-      default:
-        return textSecondary;
-    }
-  }
 }

@@ -355,6 +355,13 @@ child: Text(
           itemBuilder: (c, i) {
             final chapter = _chapters[i];
             return ListTile(
+              leading: ExcludeSemantics(
+                child: Icon(
+                  Icons.folder_outlined,
+                  size: 24,
+                  color: context.colors.textSecondary,
+                ),
+              ),
               title: Text(chapter.name, style: context.textStyles.body(context.colors)),
               trailing: _selectedChapter == chapter
                   ? Icon(Icons.check, color: context.colors.accent)
@@ -381,6 +388,13 @@ child: Text(
           itemBuilder: (c, i) {
             final doc = _documents[i];
             return ListTile(
+              leading: ExcludeSemantics(
+                child: Icon(
+                  Icons.picture_as_pdf_outlined,
+                  size: 24,
+                  color: context.colors.textSecondary,
+                ),
+              ),
               title: Text(doc.title, style: context.textStyles.body(context.colors)),
               trailing: _selectedDocument == doc
                   ? Icon(Icons.check, color: context.colors.accent)

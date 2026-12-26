@@ -37,6 +37,14 @@ class RoomCard extends StatelessWidget {
         ),
         child: Row(
           children: [
+            ExcludeSemantics(
+              child: Icon(
+                Icons.meeting_room_outlined,
+                size: 24,
+                color: context.colors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
