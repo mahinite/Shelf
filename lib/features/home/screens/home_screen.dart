@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
@@ -367,7 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
         );
 
         final leftRoom = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
+          buildShelfPreviewRoute<bool>(
             builder: (_) => RoomScreen(room: room),
           ),
         );
@@ -452,7 +453,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       room: room,
                       onTap: () async {
                         final leftRoom = await Navigator.of(context).push<bool>(
-                          MaterialPageRoute(
+                          buildShelfPreviewRoute<bool>(
                             builder: (_) => RoomScreen(
                               room: room,
                             ),
