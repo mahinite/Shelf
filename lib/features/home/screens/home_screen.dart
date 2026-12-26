@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/desktop_content_frame.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
 import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../rooms/widgets/room_card.dart';
@@ -417,27 +418,28 @@ class _HomeScreenState extends State<HomeScreen> {
             ShelfRefreshContainer(
               onRefresh: () => _load(useCache: false),
               child: ShelfRefreshContainer.centeredScrollable(
-                child: Padding(
-                  padding: const EdgeInsets.all(
-                    AppSpacing.containerMargin,
-                  ),
-                  child: Text(
-                    _error!,
-                    style: context.textStyles.body(context.colors),
-                    textAlign: TextAlign.center,
+                child: DesktopContentFrame(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.containerMargin,
+                    ),
+                    child: Text(
+                      _error!,
+                      style: context.textStyles.body(context.colors),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),
             )
           else
-            ShelfRefreshContainer(
-              onRefresh: () => _load(useCache: false),
-              child: ListView(
-                physics: ShelfRefreshContainer.scrollPhysics(),
-                padding: const EdgeInsets.all(
-                  AppSpacing.containerMargin,
-                ),
-                children: [
+            DesktopScrollPadding(
+              builder: (context, padding) => ShelfRefreshContainer(
+                onRefresh: () => _load(useCache: false),
+                child: ListView(
+                  physics: ShelfRefreshContainer.scrollPhysics(),
+                  padding: padding,
+                  children: [
                 Text(
                   'Good to see you',
                   style: context.textStyles.largeTitle(context.colors),
@@ -478,6 +480,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 const SizedBox(height: 80),
               ],
+                ),
               ),
             ),
           Positioned(

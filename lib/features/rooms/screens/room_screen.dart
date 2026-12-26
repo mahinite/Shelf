@@ -9,6 +9,7 @@ import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/desktop_content_frame.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
 import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../subjects/models/subject.dart';
@@ -299,9 +300,11 @@ class _RoomScreenState extends State<RoomScreen> {
               ? ShelfRefreshContainer(
                   onRefresh: () => _load(useCache: false),
                   child: ShelfRefreshContainer.centeredScrollable(
-                    child: Text(
-                      _error!,
-                      textAlign: TextAlign.center,
+                    child: DesktopContentFrame(
+                      child: Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 )
@@ -315,14 +318,13 @@ class _RoomScreenState extends State<RoomScreen> {
                         ),
                       )
                     else
-                      ShelfRefreshContainer(
-                        onRefresh: () => _load(useCache: false),
-                        child: ListView.separated(
-                          physics: ShelfRefreshContainer.scrollPhysics(),
-                          padding: const EdgeInsets.all(
-                            AppSpacing.containerMargin,
-                          ),
-                          itemCount: _subjects.length,
+                      DesktopScrollPadding(
+                        builder: (context, padding) => ShelfRefreshContainer(
+                          onRefresh: () => _load(useCache: false),
+                          child: ListView.separated(
+                            physics: ShelfRefreshContainer.scrollPhysics(),
+                            padding: padding,
+                            itemCount: _subjects.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: AppSpacing.md),
                           itemBuilder: (context, index) {
@@ -354,6 +356,7 @@ class _RoomScreenState extends State<RoomScreen> {
                           },
                         ),
                       ),
+                    ),
                     Positioned(
                       right: AppSpacing.containerMargin,
                       bottom: AppSpacing.containerMargin,

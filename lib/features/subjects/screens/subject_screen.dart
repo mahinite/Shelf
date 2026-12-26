@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/desktop_content_frame.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
 import '../../../core/widgets/shelf_refresh_container.dart';
 import '../../../core/widgets/tactile.dart';
@@ -288,10 +289,12 @@ class _SubjectScreenState extends State<SubjectScreen> {
               ? ShelfRefreshContainer(
                   onRefresh: () => _load(useCache: false),
                   child: ShelfRefreshContainer.centeredScrollable(
-                    child: Text(
-                      _error!,
-                      style: context.textStyles.body(context.colors),
-                      textAlign: TextAlign.center,
+                    child: DesktopContentFrame(
+                      child: Text(
+                        _error!,
+                        style: context.textStyles.body(context.colors),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 )
@@ -305,14 +308,13 @@ class _SubjectScreenState extends State<SubjectScreen> {
                         ),
                       )
                     else
-                      ShelfRefreshContainer(
-                        onRefresh: () => _load(useCache: false),
-                        child: ListView.separated(
-                          physics: ShelfRefreshContainer.scrollPhysics(),
-                          padding: const EdgeInsets.all(
-                            AppSpacing.containerMargin,
-                          ),
-                          itemCount: _chapters.length,
+                      DesktopScrollPadding(
+                        builder: (context, padding) => ShelfRefreshContainer(
+                          onRefresh: () => _load(useCache: false),
+                          child: ListView.separated(
+                            physics: ShelfRefreshContainer.scrollPhysics(),
+                            padding: padding,
+                            itemCount: _chapters.length,
                           separatorBuilder: (_, __) => const Divider(),
                           itemBuilder: (context, index) {
                             final chapter = _chapters[index];
@@ -370,6 +372,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                           },
                         ),
                       ),
+                    ),
                     Positioned(
                       right: AppSpacing.containerMargin,
                       bottom: AppSpacing.containerMargin,

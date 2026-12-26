@@ -22,12 +22,27 @@ class AppScaffold extends StatelessWidget {
     required this.body,
     this.showBackButton = false,
     this.actions,
+    this.showSettingsAction = true,
+    this.onSettingsTap,
+    this.isWindows,
   });
 
   final String title;
   final Widget body;
   final bool showBackButton;
   final List<Widget>? actions;
+
+  /// Whether to show the top-right Settings button on Windows. Set to false on
+  /// Settings itself and its sub-screens so users cannot push duplicates.
+  final bool showSettingsAction;
+
+  /// Optional override for Settings navigation (defaults to pushing
+  /// [SettingsScreen]). Useful for tests and future desktop tab integration.
+  final VoidCallback? onSettingsTap;
+
+  /// Overrides platform detection in tests. Defaults to
+  /// [PlatformSupport.isWindows].
+  final bool? isWindows;
 
   void _goHome(BuildContext context) {
     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -82,8 +97,9 @@ Future<void> _handleScanTap(BuildContext context) async {
 
   @override
   Widget build(BuildContext context) {
-    final bool canScan = PlatformSupport.supportsScan;
-    final bool isDesktop = PlatformSupport.isDesktop;
+    final bool windows = isWindows ?? PlatformSupport.isWindows;
+    final bool canScan = !windows && PlatformSupport.supportsScan;
+    final bool isDesktop = isWindows ?? PlatformSupport.isDesktop;
     final bool enableBackShortcuts = showBackButton && isDesktop;
 
     Widget child = NotebookBackground(child: body);
@@ -106,7 +122,23 @@ Future<void> _handleScanTap(BuildContext context) async {
 
     final bool canDismiss = showBackButton &&
         (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
-    final bool useAndroidBackButton = canDismiss && PlatformSupport.isAndroid;
+    final bool useAndroidBackButton =
+        canDismiss && !windows && PlatformSupport.isAndroid;
+
+    final VoidCallback openSettings =
+        onSettingsTap ?? () => _goToSettings(context);
+
+    final List<Widget>? resolvedActions = windows && showSettingsAction
+        ? [
+            ...?actions,
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: 'Settings',
+              color: context.colors.textPrimary,
+              onPressed: openSettings,
+            ),
+          ]
+        : actions;
 
     return Scaffold(
       backgroundColor: context.colors.background,
@@ -125,26 +157,28 @@ Future<void> _handleScanTap(BuildContext context) async {
             : null,
         iconTheme: IconThemeData(color: context.colors.textPrimary),
         title: Text(title, style: context.textStyles.sectionTitle(context.colors)),
-        actions: actions,
+        actions: resolvedActions,
       ),
       body: child,
-      bottomNavigationBar: BottomActionBar(
-        onHomeTap: () {
-          HapticService.instance.selection();
-          _goHome(context);
-        },
-        onScanTap: canScan
-            ? () {
-                HapticService.instance.action();
-                _handleScanTap(context);
-              }
-            : () {},
-        onSettingsTap: () {
-          HapticService.instance.selection();
-          _goToSettings(context);
-        },
-        showScan: canScan,
-      ),
+      bottomNavigationBar: windows
+          ? null
+          : BottomActionBar(
+              onHomeTap: () {
+                HapticService.instance.selection();
+                _goHome(context);
+              },
+              onScanTap: canScan
+                  ? () {
+                      HapticService.instance.action();
+                      _handleScanTap(context);
+                    }
+                  : () {},
+              onSettingsTap: () {
+                HapticService.instance.selection();
+                openSettings();
+              },
+              showScan: canScan,
+            ),
     );
   }
 }

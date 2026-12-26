@@ -49,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return AppScaffold(
       title: 'Settings',
       showBackButton: true,
+      showSettingsAction: false,
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.containerMargin),
         child: ListView(
@@ -458,6 +459,7 @@ class _CrashLogsScreenState extends State<CrashLogsScreen> {
     return AppScaffold(
       title: 'Crash Logs',
       showBackButton: true,
+      showSettingsAction: false,
       body: Stack(
         children: [
           Padding(
