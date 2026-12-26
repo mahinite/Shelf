@@ -21,17 +21,20 @@ class HapticService extends ValueNotifier<bool> {
 
   HapticService({
     bool Function()? isSupported,
+    Future<void> Function()? selectionClick,
     Future<void> Function()? lightImpact,
     Future<void> Function()? mediumImpact,
     Future<SharedPreferences> Function()? prefsProvider,
     bool initialEnabled = true,
   })  : _isSupported = isSupported ?? (() => PlatformSupport.isAndroid),
+        _selectionClick = selectionClick ?? HapticFeedback.selectionClick,
         _lightImpact = lightImpact ?? HapticFeedback.lightImpact,
         _mediumImpact = mediumImpact ?? HapticFeedback.mediumImpact,
         _prefsProvider = prefsProvider ?? SharedPreferences.getInstance,
         super(initialEnabled);
 
   final bool Function() _isSupported;
+  final Future<void> Function() _selectionClick;
   final Future<void> Function() _lightImpact;
   final Future<void> Function() _mediumImpact;
   final Future<SharedPreferences> Function() _prefsProvider;
@@ -59,14 +62,18 @@ class HapticService extends ValueNotifier<bool> {
     }
   }
 
-  /// Light impact for opening a room, subject, chapter, or PDF.
-  Future<void> open() => _trigger(_lightImpact);
+  /// Subtle selection tick for navigation chrome and settings toggles.
+  Future<void> selection() => _trigger(_selectionClick);
+
+  /// Subtle selection tick for opening a room, subject, chapter, or PDF.
+  Future<void> open() => _trigger(_selectionClick);
+
+  /// Light impact for deliberate actions (Save, Scan, Upload, Create, Join,
+  /// Delete confirm).
+  Future<void> action() => _trigger(_lightImpact);
 
   /// Noticeable impact for long-pressing a hierarchy card to open its actions.
   Future<void> longPress() => _trigger(_mediumImpact);
-
-  /// Moderate impact for deliberate actions (Scan, Save, Create, Join, Delete).
-  Future<void> action() => _trigger(_mediumImpact);
 
   Future<void> _trigger(Future<void> Function() feedback) async {
     if (!value || !_isSupported()) return;

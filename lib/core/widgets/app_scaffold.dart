@@ -104,27 +104,45 @@ Future<void> _handleScanTap(BuildContext context) async {
       );
     }
 
+    final bool canDismiss = showBackButton &&
+        (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
+    final bool useAndroidBackButton = canDismiss && PlatformSupport.isAndroid;
+
     return Scaffold(
       backgroundColor: context.colors.background,
       appBar: AppBar(
         backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        automaticallyImplyLeading: showBackButton,
+        automaticallyImplyLeading: showBackButton && !useAndroidBackButton,
+        leading: useAndroidBackButton
+            ? BackButton(
+                onPressed: () {
+                  HapticService.instance.selection();
+                  Navigator.of(context).maybePop();
+                },
+              )
+            : null,
         iconTheme: IconThemeData(color: context.colors.textPrimary),
         title: Text(title, style: context.textStyles.sectionTitle(context.colors)),
         actions: actions,
       ),
       body: child,
       bottomNavigationBar: BottomActionBar(
-        onHomeTap: () => _goHome(context),
+        onHomeTap: () {
+          HapticService.instance.selection();
+          _goHome(context);
+        },
         onScanTap: canScan
             ? () {
                 HapticService.instance.action();
                 _handleScanTap(context);
               }
             : () {},
-        onSettingsTap: () => _goToSettings(context),
+        onSettingsTap: () {
+          HapticService.instance.selection();
+          _goToSettings(context);
+        },
         showScan: canScan,
       ),
     );

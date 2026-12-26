@@ -97,7 +97,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: context.textStyles.bodySecondary(context.colors),
                   ),
                   value: themeMode == ThemeMode.dark,
-                  onChanged: (_) => themeNotifier.toggleTheme(),
+                  onChanged: (_) {
+                    HapticService.instance.selection();
+                    themeNotifier.toggleTheme();
+                  },
                 );
               },
             ),
@@ -113,7 +116,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: context.textStyles.bodySecondary(context.colors),
                     ),
                     value: enabled,
-                    onChanged: (value) => HapticService.instance.setEnabled(value),
+                    onChanged: (value) async {
+                      await HapticService.instance.setEnabled(value);
+                      if (value) {
+                        HapticService.instance.selection();
+                      }
+                    },
                   );
                 },
               ),
