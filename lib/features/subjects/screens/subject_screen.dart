@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/subject.dart';
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/library_refresh.dart';
+import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -27,51 +29,65 @@ class SubjectScreen extends StatefulWidget {
 }
 
 class _SubjectScreenState extends State<SubjectScreen> {
-  List<Chapter> _chapters = [];
-  bool _isLoading = true;
-  String? _error;
+  late final ListLoadController<Chapter> _loader;
+  bool _needsRefresh = false;
+
+  List<Chapter> get _chapters => _loader.items;
+  bool get _isLoading => _loader.isLoading;
+  String? get _error => _loader.error;
 
   @override
   void initState() {
     super.initState();
+    final cacheKey = 'chapters_${widget.subject.id}';
+    _loader = ListLoadController<Chapter>(
+      readCache: () => CacheService.instance.readList(cacheKey),
+      writeCache: (items) => CacheService.instance.writeList(cacheKey, items),
+      fetchRemote: _loadChapters,
+      fromJson: Chapter.fromJson,
+      toJson: (c) => c.toJson(),
+    );
+    LibraryRefreshBus.instance.addListener(_onLibraryChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    final cacheKey = 'chapters_${widget.subject.id}';
+  @override
+  void dispose() {
+    LibraryRefreshBus.instance.removeListener(_onLibraryChanged);
+    super.dispose();
+  }
 
-    final cached = await CacheService.instance.readList(cacheKey);
+  void _onLibraryChanged() {
+    final event = LibraryRefreshBus.instance.lastEvent;
+    if (event == null || event.source == this) return;
+    final relevant = (event.kind == LibraryChangeKind.subject ||
+            event.kind == LibraryChangeKind.chapter) &&
+        (event.subjectId == null || event.subjectId == widget.subject.id);
+    if (!relevant) return;
+
     if (!mounted) return;
-
-    if (cached != null) {
-      setState(() {
-        _chapters = cached.map((json) => Chapter.fromJson(json)).toList();
-        _isLoading = false;
-        _error = null;
-      });
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+    if (isCurrent) {
+      _needsRefresh = false;
+      _load(useCache: false);
+    } else {
+      _needsRefresh = true;
     }
+  }
 
-    try {
-      final chapters = await _loadChapters();
-      if (!mounted) return;
-      setState(() {
-        _chapters = chapters;
-        _isLoading = false;
-        _error = null;
-      });
-      await CacheService.instance.writeList(
-        cacheKey,
-        chapters.map((c) => c.toJson()).toList(),
+  Future<void> _load({bool useCache = true}) async {
+    final failedWithExistingData = await _loader.load(
+      isMounted: () => mounted,
+      onChanged: () => setState(() {}),
+      errorPrefix: 'Could not load chapters.',
+      useCache: useCache,
+    );
+    if (failedWithExistingData && !useCache && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Couldn\'t refresh chapters. Showing saved data.'),
+        ),
       );
-    } catch (e) {
-      if (!mounted) return;
-      if (_chapters.isNotEmpty) {
-        return;
-      }
-      setState(() {
-        _error = 'Could not load chapters.\n$e';
-        _isLoading = false;
-      });
     }
   }
 
@@ -146,7 +162,14 @@ class _SubjectScreenState extends State<SubjectScreen> {
 
       if (!mounted) return;
 
-      _load();
+      _load(useCache: false);
+      LibraryRefreshBus.instance.notify(
+        LibraryChangeEvent.chapter(
+          roomId: widget.subject.roomId,
+          subjectId: widget.subject.id,
+        ),
+        source: this,
+      );
     } catch (error) {
       if (!mounted) return;
 
@@ -181,7 +204,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
 
       if (!mounted) return;
 
-      _load();
+      _load(useCache: false);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -213,7 +236,15 @@ class _SubjectScreenState extends State<SubjectScreen> {
         return;
       }
 
-      _load();
+      _load(useCache: false);
+      LibraryRefreshBus.instance.notify(
+        LibraryChangeEvent.chapter(
+          roomId: widget.subject.roomId,
+          subjectId: widget.subject.id,
+          chapterId: chapter.id,
+        ),
+        source: this,
+      );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -272,8 +303,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
                           final chapter = _chapters[index];
 
                           return Tactile(
-                            onTap: () {
-                              Navigator.of(context).push(
+                            onTap: () async {
+                              await Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) => ChapterScreen(
                                     chapter: chapter,
@@ -281,6 +312,10 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                   ),
                                 ),
                               );
+                              if (mounted && _needsRefresh) {
+                                _needsRefresh = false;
+                                _load(useCache: false);
+                              }
                             },
                             onLongPress: () => _showChapterActions(chapter),
                             onSecondaryTap: () => _showChapterActions(chapter),

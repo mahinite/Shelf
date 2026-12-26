@@ -9,6 +9,24 @@ import 'package:pdf_combiner/models/merge_input.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:shelf/core/network/worker_client.dart';
+import 'package:shelf/core/services/document_cache_manager.dart';
+
+/// Metadata returned after appending pages to an existing document.
+class ScanAppendResult {
+  const ScanAppendResult({
+    required this.documentId,
+    required this.updatedAt,
+    required this.pageCount,
+    required this.fileSize,
+    required this.filePath,
+  });
+
+  final String documentId;
+  final DateTime updatedAt;
+  final int pageCount;
+  final int fileSize;
+  final String filePath;
+}
 
 
 /// Service handling scan‑related uploads and PDF generation.
@@ -120,19 +138,29 @@ class ScanService {
     return result['id'] as String;
   }
 
-  static Future<void> _updateDocument({
+  static Future<DateTime> _updateDocument({
     required String documentId,
     required int pageCount,
     required int fileSize,
     required String filePath,
   }) async {
     final client = Supabase.instance.client;
-    await client.from('documents').update({
-      'file_path': filePath,
-      'page_count': pageCount,
-      'file_size': fileSize,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', documentId);
+    final requestedUpdatedAt = DateTime.now().toUtc();
+    final updated = await client
+        .from('documents')
+        .update({
+          'file_path': filePath,
+          'page_count': pageCount,
+          'file_size': fileSize,
+          'updated_at': requestedUpdatedAt.toIso8601String(),
+        })
+        .eq('id', documentId)
+        .select('updated_at')
+        .single();
+    final serverUpdatedAt = updated['updated_at'] as String?;
+    return serverUpdatedAt != null
+        ? DateTime.parse(serverUpdatedAt)
+        : requestedUpdatedAt;
   }
 
   /// Native downscale + process page to temp PDF.
@@ -263,8 +291,8 @@ class ScanService {
     }
   }
 
-  /// Upload a brand‑new document.
-  static Future<void> uploadNewDocument({
+  /// Upload a brand‑new document and return its created document ID.
+  static Future<String> uploadNewDocument({
     required List<String> imagePaths,
     required String title,
     required String chapterId,
@@ -370,10 +398,12 @@ class ScanService {
 
     final saveTotalMs = saveSw.elapsedMilliseconds;
     debugPrint('SHELF_PERF save_total_ms=$saveTotalMs pages=${imagePaths.length}');
+    return documentId;
   }
 
-  /// Append images to an existing document.
-  static Future<void> uploadToExistingDocument({
+  /// Append images to an existing document, invalidate the previously cached
+  /// PDF version, and return updated metadata.
+  static Future<ScanAppendResult> uploadToExistingDocument({
     required List<String> imagePaths,
     required String documentId,
     void Function(int current, int total)? onProgress,
@@ -382,14 +412,18 @@ class ScanService {
 
     final client = Supabase.instance.client;
 
-    // 1. Read current page_count and file_path from documents row
+    // 1. Read current page_count, file_path, and updated_at from documents row
     final docInfo = await client
         .from('documents')
-        .select('page_count, file_path')
+        .select('page_count, file_path, updated_at')
         .eq('id', documentId)
         .single();
     final currentCount = (docInfo['page_count'] as int?) ?? 0;
     final filePath = docInfo['file_path'] as String? ?? 'documents/$documentId.pdf';
+    final previousUpdatedAtRaw = docInfo['updated_at'] as String?;
+    final previousUpdatedAt = previousUpdatedAtRaw != null
+        ? DateTime.tryParse(previousUpdatedAtRaw)
+        : null;
 
     // 2. Create new scan batch
     await _createScanBatch(documentId: documentId);
@@ -442,8 +476,26 @@ class ScanService {
 
       // 7. Update document metadata (page count & file size)
       final newCount = currentCount + newPagePdfPaths.length;
-      await _updateDocument(
+      final newUpdatedAt = await _updateDocument(
         documentId: documentId,
+        pageCount: newCount,
+        fileSize: mergedPdf.length,
+        filePath: filePath,
+      );
+
+      // 8. Evict the pre-append cached PDF so even stale Document snapshots
+      // cannot reopen old bytes.
+      await DocumentCacheManager.instance.invalidateDocumentVersion(
+        documentId: documentId,
+        updatedAt: previousUpdatedAt,
+      );
+
+      final saveTotalMs = saveSw.elapsedMilliseconds;
+      debugPrint('SHELF_PERF save_total_ms=$saveTotalMs pages=${imagePaths.length}');
+
+      return ScanAppendResult(
+        documentId: documentId,
+        updatedAt: newUpdatedAt,
         pageCount: newCount,
         fileSize: mergedPdf.length,
         filePath: filePath,
@@ -462,8 +514,5 @@ class ScanService {
         await tempDir.delete(recursive: true);
       } catch (_) {}
     }
-
-    final saveTotalMs = saveSw.elapsedMilliseconds;
-    debugPrint('SHELF_PERF save_total_ms=$saveTotalMs pages=${imagePaths.length}');
   }
 }

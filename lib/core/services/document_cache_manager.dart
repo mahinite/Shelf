@@ -76,6 +76,36 @@ class DocumentCacheManager extends CacheManager {
   /// being served stale; entries for previous versions age out via the
   /// package's own LRU/maxNrOfCacheObjects eviction.
   static String cacheKeyFor(Document document) {
-    return '${document.id}_${document.updatedAt.millisecondsSinceEpoch}';
+    return cacheKeyForId(document.id, document.updatedAt);
+  }
+
+  /// Cache key for a document ID and version timestamp.
+  static String cacheKeyForId(String documentId, DateTime updatedAt) {
+    return '${documentId}_${updatedAt.millisecondsSinceEpoch}';
+  }
+
+  /// Removes a cached PDF entry by [key], swallowing cache errors so a cache
+  /// cleanup failure never masks a successful upload or delete.
+  static Future<void> invalidateCacheKey(
+    String key, {
+    required Future<void> Function(String key) removeFile,
+  }) async {
+    try {
+      await removeFile(key);
+    } catch (_) {
+      // Cache eviction is best-effort.
+    }
+  }
+
+  /// Removes the cached PDF for a specific [documentId] / [updatedAt] version.
+  Future<void> invalidateDocumentVersion({
+    required String documentId,
+    DateTime? updatedAt,
+  }) async {
+    if (updatedAt == null) return;
+    await invalidateCacheKey(
+      cacheKeyForId(documentId, updatedAt),
+      removeFile: removeFile,
+    );
   }
 }

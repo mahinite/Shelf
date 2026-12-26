@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/room.dart';
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/library_refresh.dart';
+import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
@@ -24,51 +26,66 @@ class RoomScreen extends StatefulWidget {
 }
 
 class _RoomScreenState extends State<RoomScreen> {
-  List<Subject> _subjects = [];
-  bool _isLoading = true;
-  String? _error;
+  late final ListLoadController<Subject> _loader;
+  bool _needsRefresh = false;
+
+  List<Subject> get _subjects => _loader.items;
+  bool get _isLoading => _loader.isLoading;
+  String? get _error => _loader.error;
 
   @override
   void initState() {
     super.initState();
+    final cacheKey = 'subjects_${widget.room.id}';
+    _loader = ListLoadController<Subject>(
+      readCache: () => CacheService.instance.readList(cacheKey),
+      writeCache: (items) => CacheService.instance.writeList(cacheKey, items),
+      fetchRemote: _loadSubjects,
+      fromJson: Subject.fromJson,
+      toJson: (s) => s.toJson(),
+    );
+    LibraryRefreshBus.instance.addListener(_onLibraryChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    final cacheKey = 'subjects_${widget.room.id}';
+  @override
+  void dispose() {
+    LibraryRefreshBus.instance.removeListener(_onLibraryChanged);
+    super.dispose();
+  }
 
-    final cached = await CacheService.instance.readList(cacheKey);
+  void _onLibraryChanged() {
+    final event = LibraryRefreshBus.instance.lastEvent;
+    if (event == null || event.source == this) return;
+    final relevant = (event.kind == LibraryChangeKind.room ||
+            event.kind == LibraryChangeKind.subject ||
+            event.kind == LibraryChangeKind.chapter) &&
+        (event.roomId == null || event.roomId == widget.room.id);
+    if (!relevant) return;
+
     if (!mounted) return;
-
-    if (cached != null) {
-      setState(() {
-        _subjects = cached.map((json) => Subject.fromJson(json)).toList();
-        _isLoading = false;
-        _error = null;
-      });
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+    if (isCurrent) {
+      _needsRefresh = false;
+      _load(useCache: false);
+    } else {
+      _needsRefresh = true;
     }
+  }
 
-    try {
-      final subjects = await _loadSubjects();
-      if (!mounted) return;
-      setState(() {
-        _subjects = subjects;
-        _isLoading = false;
-        _error = null;
-      });
-      await CacheService.instance.writeList(
-        cacheKey,
-        subjects.map((s) => s.toJson()).toList(),
+  Future<void> _load({bool useCache = true}) async {
+    final failedWithExistingData = await _loader.load(
+      isMounted: () => mounted,
+      onChanged: () => setState(() {}),
+      errorPrefix: 'Could not load subjects.',
+      useCache: useCache,
+    );
+    if (failedWithExistingData && !useCache && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Couldn\'t refresh subjects. Showing saved data.'),
+        ),
       );
-    } catch (e) {
-      if (!mounted) return;
-      if (_subjects.isNotEmpty) {
-        return;
-      }
-      setState(() {
-        _error = 'Could not load subjects.\n$e';
-        _isLoading = false;
-      });
     }
   }
 
@@ -143,7 +160,11 @@ class _RoomScreenState extends State<RoomScreen> {
 
       if (!mounted) return;
 
-      _load();
+      _load(useCache: false);
+      LibraryRefreshBus.instance.notify(
+        LibraryChangeEvent.subject(roomId: widget.room.id),
+        source: this,
+      );
     } catch (error) {
       if (!mounted) return;
 
@@ -178,7 +199,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
       if (!mounted) return;
 
-      _load();
+      _load(useCache: false);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -210,7 +231,14 @@ class _RoomScreenState extends State<RoomScreen> {
         return;
       }
 
-      _load();
+      _load(useCache: false);
+      LibraryRefreshBus.instance.notify(
+        LibraryChangeEvent.subject(
+          roomId: widget.room.id,
+          subjectId: subject.id,
+        ),
+        source: this,
+      );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -296,8 +324,9 @@ class _RoomScreenState extends State<RoomScreen> {
                                   ),
                                 ),
                               );
-                              if (mounted) {
-                                _load();
+                              if (mounted && _needsRefresh) {
+                                _needsRefresh = false;
+                                _load(useCache: false);
                               }
                             },
                             onLongPress: () => _showSubjectActions(subject),

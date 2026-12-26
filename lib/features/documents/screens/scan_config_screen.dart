@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/tactile.dart';
+import '../../../core/services/library_refresh.dart';
 import '../../documents/services/scan_service.dart';
 import '../../chapters/models/chapter.dart';
 import '../../documents/models/document.dart';
@@ -32,6 +33,8 @@ enum _ConfigMode { newDocument, addToExisting }
 class _ScanConfigScreenState extends State<ScanConfigScreen> {
   _ConfigMode _mode = _ConfigMode.newDocument;
   String? _title;
+  String? _selectedRoomId;
+  String? _selectedSubjectId;
   Chapter? _selectedChapter;
   Document? _selectedDocument;
   bool _isSaving = false;
@@ -43,6 +46,10 @@ void _selectChapter() async {
       isScrollControlled: true,
       builder: (_) => HierarchyPickerSheet(
         mode: HierarchyPickerMode.pickChapter,
+        onSelectionContext: (room, subject) {
+          _selectedRoomId = room?.id;
+          _selectedSubjectId = subject?.id;
+        },
         onChapterPicked: (chapter) {
           setState(() {
             _selectedChapter = chapter;
@@ -58,6 +65,10 @@ void _selectDocument() async {
       isScrollControlled: true,
       builder: (_) => HierarchyPickerSheet(
         mode: HierarchyPickerMode.pickDocument,
+        onSelectionContext: (room, subject) {
+          _selectedRoomId = room?.id;
+          _selectedSubjectId = subject?.id;
+        },
         onChapterPicked: (_) {}, // not used in document mode
         onDocumentPicked: (doc) {
           setState(() {
@@ -74,39 +85,66 @@ void _selectDocument() async {
       _progressLabel = 'Processing page 1 of ${widget.imagePaths.length}';
     });
     try {
+      final LibraryChangeEvent event;
       if (_mode == _ConfigMode.newDocument) {
         if (_title == null || _title!.isEmpty || _selectedChapter == null) {
           throw Exception('Title and chapter required');
         }
-        await ScanService.uploadNewDocument(
+        final chapterId = _selectedChapter!.id;
+        final roomId = _selectedRoomId;
+        final subjectId = _selectedSubjectId;
+        final documentId = await ScanService.uploadNewDocument(
           imagePaths: widget.imagePaths,
           title: _title!,
-          chapterId: _selectedChapter!.id,
+          chapterId: chapterId,
           onProgress: (current, total) {
             if (mounted) {
               setState(() => _progressLabel = 'Processing page $current of $total');
             }
           },
+        );
+        event = LibraryChangeEvent.documentCreated(
+          roomId: roomId,
+          subjectId: subjectId,
+          chapterId: chapterId,
+          documentId: documentId,
         );
       } else {
         if (_selectedDocument == null) {
           throw Exception('Document required');
         }
-        await ScanService.uploadToExistingDocument(
+        final doc = _selectedDocument!;
+        final roomId = _selectedRoomId;
+        final subjectId = _selectedSubjectId;
+        final result = await ScanService.uploadToExistingDocument(
           imagePaths: widget.imagePaths,
-          documentId: _selectedDocument!.id,
+          documentId: doc.id,
           onProgress: (current, total) {
             if (mounted) {
               setState(() => _progressLabel = 'Processing page $current of $total');
             }
           },
         );
+        event = LibraryChangeEvent.documentUpdated(
+          roomId: roomId,
+          subjectId: subjectId,
+          chapterId: doc.chapterId,
+          documentId: result.documentId,
+          updatedAt: result.updatedAt,
+          pageCount: result.pageCount,
+          fileSize: result.fileSize,
+          filePath: result.filePath,
+        );
       }
-      if (!mounted) return;
+      if (!mounted) {
+        // Upload already succeeded remotely; still notify mounted screens.
+        LibraryRefreshBus.instance.notify(event);
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Save successful')),
       );
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(event);
     } catch (e) {
       if (!mounted) return;
 

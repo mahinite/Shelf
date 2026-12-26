@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/library_refresh.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/notebook_background.dart';
 import '../theme/shelf_colors.dart';
@@ -31,28 +32,34 @@ class AppScaffold extends StatelessWidget {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-void _handleScanTap(BuildContext context) async {
+Future<void> _handleScanTap(BuildContext context) async {
   debugPrint('[scan] _handleScanTap ENTERED, context.mounted=${context.mounted}');
   final scanner = ScannerImpl();
-  final imagePaths = await scanner.scanDocument(pageLimit: 100);
-  debugPrint('[scan] scanner returned. imagePaths==null? ${imagePaths == null}.count=${imagePaths?.length}');
-  if (imagePaths == null || imagePaths.isEmpty) {
-    debugPrint('[scan] no images -> user cancelled or unsupported, returning');
-    return;
-  }
-  debugPrint('[scan] imagePaths count=${imagePaths.length}');
-  // Navigate to configuration screen.
-  if (!context.mounted) {
-    debugPrint('[scan] context not mounted before push -> returning');
-    return;
-  }
-  debugPrint('[scan] calling Navigator.of(context).push(MaterialPageRoute(builder: ScanConfigScreen))');
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => ScanConfigScreen(imagePaths: imagePaths),
-    ),
+  await runScanFlow(
+    scan: () async {
+      final imagePaths = await scanner.scanDocument(pageLimit: 100);
+      debugPrint('[scan] scanner returned. imagePaths==null? ${imagePaths == null}.count=${imagePaths?.length}');
+      if (imagePaths == null || imagePaths.isEmpty) {
+        debugPrint('[scan] no images -> user cancelled or unsupported, returning');
+      } else {
+        debugPrint('[scan] imagePaths count=${imagePaths.length}');
+      }
+      return imagePaths;
+    },
+    openConfig: (imagePaths) async {
+      if (!context.mounted) {
+        debugPrint('[scan] context not mounted before push -> returning');
+        return null;
+      }
+      debugPrint('[scan] calling Navigator.of(context).push(MaterialPageRoute(builder: ScanConfigScreen))');
+      return Navigator.of(context).push<LibraryChangeEvent>(
+        MaterialPageRoute(
+          builder: (_) => ScanConfigScreen(imagePaths: imagePaths),
+        ),
+      );
+    },
+    bus: LibraryRefreshBus.instance,
   );
-  debugPrint('[scan] Navigator.push returned (sync). Awaiting frame.');
 }
 
   void _goToSettings(BuildContext context) {

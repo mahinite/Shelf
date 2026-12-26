@@ -5,6 +5,9 @@ import '../models/chapter.dart';
 import '../../documents/models/document.dart';
 import '../../documents/services/document_download_service.dart';
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/document_cache_manager.dart';
+import '../../../core/services/library_refresh.dart';
+import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -28,51 +31,67 @@ class ChapterScreen extends StatefulWidget {
 }
 
 class _ChapterScreenState extends State<ChapterScreen> {
-  List<Document> _documents = [];
-  bool _isLoading = true;
-  String? _error;
+  late final ListLoadController<Document> _loader;
+  bool _needsRefresh = false;
+
+  List<Document> get _documents => _loader.items;
+  bool get _isLoading => _loader.isLoading;
+  String? get _error => _loader.error;
 
   @override
   void initState() {
     super.initState();
+    final cacheKey = 'documents_${widget.chapter.id}';
+    _loader = ListLoadController<Document>(
+      readCache: () => CacheService.instance.readList(cacheKey),
+      writeCache: (items) => CacheService.instance.writeList(cacheKey, items),
+      fetchRemote: _loadDocuments,
+      fromJson: Document.fromJson,
+      toJson: (d) => d.toJson(),
+    );
+    LibraryRefreshBus.instance.addListener(_onLibraryChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    final cacheKey = 'documents_${widget.chapter.id}';
+  @override
+  void dispose() {
+    LibraryRefreshBus.instance.removeListener(_onLibraryChanged);
+    super.dispose();
+  }
 
-    final cached = await CacheService.instance.readList(cacheKey);
+  void _onLibraryChanged() {
+    final event = LibraryRefreshBus.instance.lastEvent;
+    if (event == null || event.source == this) return;
+    final relevant = (event.kind == LibraryChangeKind.chapter ||
+            event.kind == LibraryChangeKind.documentCreated ||
+            event.kind == LibraryChangeKind.documentUpdated ||
+            event.kind == LibraryChangeKind.documentDeleted) &&
+        (event.chapterId == null || event.chapterId == widget.chapter.id);
+    if (!relevant) return;
+
     if (!mounted) return;
-
-    if (cached != null) {
-      setState(() {
-        _documents = cached.map((json) => Document.fromJson(json)).toList();
-        _isLoading = false;
-        _error = null;
-      });
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+    if (isCurrent) {
+      _needsRefresh = false;
+      _load(useCache: false);
+    } else {
+      _needsRefresh = true;
     }
+  }
 
-    try {
-      final documents = await _loadDocuments();
-      if (!mounted) return;
-      setState(() {
-        _documents = documents;
-        _isLoading = false;
-        _error = null;
-      });
-      await CacheService.instance.writeList(
-        cacheKey,
-        documents.map((d) => d.toJson()).toList(),
+  Future<void> _load({bool useCache = true}) async {
+    final failedWithExistingData = await _loader.load(
+      isMounted: () => mounted,
+      onChanged: () => setState(() {}),
+      errorPrefix: 'Could not load documents.',
+      useCache: useCache,
+    );
+    if (failedWithExistingData && !useCache && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Couldn\'t refresh documents. Showing saved data.'),
+        ),
       );
-    } catch (e) {
-      if (!mounted) return;
-      if (_documents.isNotEmpty) {
-        return;
-      }
-      setState(() {
-        _error = 'Could not load documents.\n$e';
-        _isLoading = false;
-      });
     }
   }
 
@@ -94,7 +113,7 @@ class _ChapterScreenState extends State<ChapterScreen> {
 
       if (!mounted) return;
 
-      _load();
+      _load(useCache: false);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -126,7 +145,11 @@ class _ChapterScreenState extends State<ChapterScreen> {
         return;
       }
 
-      _load();
+      DocumentCacheManager.instance.invalidateDocumentVersion(
+        documentId: document.id,
+        updatedAt: document.updatedAt,
+      );
+      _load(useCache: false);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -197,14 +220,18 @@ class _ChapterScreenState extends State<ChapterScreen> {
     );
   }
 
-  void _openDocument(
+  Future<void> _openDocument(
     BuildContext context,
     Document document,
-  ) {
-    Navigator.of(context).push(
+  ) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => DocumentScreen(document: document, roomCreatedBy: widget.roomCreatedBy),
       ),
     );
+    if (mounted && _needsRefresh) {
+      _needsRefresh = false;
+      _load(useCache: false);
+    }
   }
 }

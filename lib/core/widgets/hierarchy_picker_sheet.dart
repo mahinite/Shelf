@@ -23,11 +23,13 @@ class HierarchyPickerSheet extends StatefulWidget {
     required this.mode,
     required this.onChapterPicked,
     this.onDocumentPicked,
+    this.onSelectionContext,
   });
 
   final HierarchyPickerMode mode;
   final void Function(Chapter) onChapterPicked;
   final void Function(Document)? onDocumentPicked;
+  final void Function(Room? room, Subject? subject)? onSelectionContext;
 
   @override
   State<HierarchyPickerSheet> createState() => _HierarchyPickerSheetState();
@@ -47,6 +49,7 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
   Document? _selectedDocument;
   bool _isLoading = false;
   String? _errorMessage;
+  int _loadVersion = 0;
 
   @override
   void initState() {
@@ -55,6 +58,7 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
   }
 
   Future<void> _loadRooms() async {
+    final requestId = ++_loadVersion;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -72,12 +76,14 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
           )
           .eq('room_members.user_id', userId)
           .order('created_at', ascending: true);
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _rooms = (data as List).map((json) => Room.fromJson(json)).toList();
         _level = 0;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _errorMessage = 'Failed to load rooms: $e';
         _isLoading = false;
@@ -86,6 +92,7 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
   }
 
   Future<void> _loadSubjects(String roomId) async {
+    final requestId = ++_loadVersion;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -96,12 +103,14 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
           .select('id, room_id, name, color, position, created_at, chapters(count)')
           .eq('room_id', roomId)
           .order('position', ascending: true);
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _subjects = (data as List).map((json) => Subject.fromJson(json)).toList();
         _level = 1;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _errorMessage = 'Failed to load subjects: $e';
         _isLoading = false;
@@ -110,6 +119,7 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
   }
 
   Future<void> _loadChapters(String subjectId) async {
+    final requestId = ++_loadVersion;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -120,12 +130,14 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
           .select('id, subject_id, name, position, created_at')
           .eq('subject_id', subjectId)
           .order('position', ascending: true);
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _chapters = (data as List).map((json) => Chapter.fromJson(json)).toList();
         _level = 2;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _errorMessage = 'Failed to load chapters: $e';
         _isLoading = false;
@@ -134,6 +146,7 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
   }
 
   Future<void> _loadDocuments(String chapterId) async {
+    final requestId = ++_loadVersion;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -144,12 +157,14 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
           .select('id, chapter_id, title, created_at, updated_at, file_path, file_size, page_count, position')
           .eq('chapter_id', chapterId)
           .order('position', ascending: true);
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _documents = (data as List).map((json) => Document.fromJson(json)).toList();
         _level = 3;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted || requestId != _loadVersion) return;
       setState(() {
         _errorMessage = 'Failed to load documents: $e';
         _isLoading = false;
@@ -159,7 +174,10 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
 
   void _goBack() {
     if (_level == 0) return;
+    _loadVersion++;
     setState(() {
+      _isLoading = false;
+      _errorMessage = null;
       if (_level == 3) {
         // back from documents to chapters
         _level = 2;
@@ -230,9 +248,11 @@ class _HierarchyPickerSheetState extends State<HierarchyPickerSheet> {
               child: Tactile(
                 onTap: () {
                   if (widget.mode == HierarchyPickerMode.pickChapter && _selectedChapter != null) {
+                    widget.onSelectionContext?.call(_selectedRoom, _selectedSubject);
                     widget.onChapterPicked(_selectedChapter!);
                     Navigator.of(context).pop();
                   } else if (widget.mode == HierarchyPickerMode.pickDocument && _selectedDocument != null) {
+                    widget.onSelectionContext?.call(_selectedRoom, _selectedSubject);
                     widget.onDocumentPicked!(_selectedDocument!);
                     Navigator.of(context).pop();
                   }

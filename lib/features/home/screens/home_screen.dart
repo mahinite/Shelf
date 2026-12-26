@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/library_refresh.dart';
+import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
@@ -19,51 +21,64 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<Room> _rooms = [];
-  bool _isLoading = true;
-  String? _error;
+  late final ListLoadController<Room> _loader;
+  bool _needsRefresh = false;
+
+  List<Room> get _rooms => _loader.items;
+  bool get _isLoading => _loader.isLoading;
+  String? get _error => _loader.error;
 
   @override
   void initState() {
     super.initState();
+    _loader = ListLoadController<Room>(
+      readCache: () => CacheService.instance.readList('rooms'),
+      writeCache: (items) => CacheService.instance.writeList('rooms', items),
+      fetchRemote: _loadRooms,
+      fromJson: Room.fromJson,
+      toJson: (r) => r.toJson(),
+    );
+    LibraryRefreshBus.instance.addListener(_onLibraryChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    const cacheKey = 'rooms';
+  @override
+  void dispose() {
+    LibraryRefreshBus.instance.removeListener(_onLibraryChanged);
+    super.dispose();
+  }
 
-    final cached = await CacheService.instance.readList(cacheKey);
-    if (!mounted) return;
-
-    if (cached != null) {
-      setState(() {
-        _rooms = cached.map((json) => Room.fromJson(json)).toList();
-        _isLoading = false;
-        _error = null;
-      });
+  void _onLibraryChanged() {
+    final event = LibraryRefreshBus.instance.lastEvent;
+    if (event == null || event.source == this) return;
+    if (event.kind != LibraryChangeKind.room &&
+        event.kind != LibraryChangeKind.subject) {
+      return;
     }
 
-    try {
-      final rooms = await _loadRooms();
-      if (!mounted) return;
-      setState(() {
-        _rooms = rooms;
-        _isLoading = false;
-        _error = null;
-      });
-      await CacheService.instance.writeList(
-        cacheKey,
-        rooms.map((r) => r.toJson()).toList(),
+    if (!mounted) return;
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+    if (isCurrent) {
+      _needsRefresh = false;
+      _load(useCache: false);
+    } else {
+      _needsRefresh = true;
+    }
+  }
+
+  Future<void> _load({bool useCache = true}) async {
+    final failedWithExistingData = await _loader.load(
+      isMounted: () => mounted,
+      onChanged: () => setState(() {}),
+      errorPrefix: 'Could not load your study rooms.\n',
+      useCache: useCache,
+    );
+    if (failedWithExistingData && !useCache && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Couldn\'t refresh study rooms. Showing saved data.'),
+        ),
       );
-    } catch (e) {
-      if (!mounted) return;
-      if (_rooms.isNotEmpty) {
-        return;
-      }
-      setState(() {
-        _error = 'Could not load your study rooms.\n\n$e';
-        _isLoading = false;
-      });
     }
   }
 
@@ -205,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!mounted) return;
 
-      _load();
+      _load(useCache: false);
 
       debugPrint('CREATE ROOM: complete');
     } catch (error) {
@@ -231,7 +246,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!mounted) return;
 
-      _load();
+      _load(useCache: false);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -259,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
 
-      _load();
+      _load(useCache: false);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -342,21 +357,23 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       final room = Room.fromJson(response as Map<String, dynamic>);
 
-      _load();
+      _needsRefresh = false;
+      _load(useCache: false);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Joined "${room.name}"')),
         );
 
-        await Navigator.of(context).push(
+        final leftRoom = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
             builder: (_) => RoomScreen(room: room),
           ),
         );
 
-        if (mounted) {
-          _load();
+        if (mounted && (leftRoom == true || _needsRefresh)) {
+          _needsRefresh = false;
+          _load(useCache: false);
         }
       }
     } catch (e) {
@@ -427,15 +444,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     RoomCard(
                       room: room,
                       onTap: () async {
-                        await Navigator.of(context).push<bool>(
+                        final leftRoom = await Navigator.of(context).push<bool>(
                           MaterialPageRoute(
                             builder: (_) => RoomScreen(
                               room: room,
                             ),
                           ),
                         );
-                        if (mounted) {
-                          _load();
+                        if (mounted && (leftRoom == true || _needsRefresh)) {
+                          _needsRefresh = false;
+                          _load(useCache: false);
                         }
                       },
                       onLongPress: () => _showRoomActions(room),

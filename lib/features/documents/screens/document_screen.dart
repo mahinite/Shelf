@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import '../models/document.dart';
 import '../services/document_download_service.dart';
 import '../../../core/services/document_cache_manager.dart';
+import '../../../core/services/library_refresh.dart';
 import '../../../core/platform/platform_support.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -39,27 +40,77 @@ class DocumentScreen extends StatefulWidget {
 }
 
 class _DocumentScreenState extends State<DocumentScreen> {
+  late Document _document;
   File? _cachedFile;
   bool _isLoading = true;
   String? _errorMessage;
+  int _loadVersion = 0;
+  int _viewerRevision = 0;
   late final PdfViewerController _pdfController;
 
   String get _objectPath =>
-      widget.document.filePath ?? 'documents/${widget.document.id}.pdf';
+      _document.filePath ?? 'documents/${_document.id}.pdf';
 
   @override
   void initState() {
     super.initState();
+    _document = widget.document;
     _pdfController = PdfViewerController();
+    LibraryRefreshBus.instance.addListener(_onLibraryChanged);
     _loadDocument();
   }
 
   @override
+  void didUpdateWidget(covariant DocumentScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.document.id != widget.document.id ||
+        oldWidget.document.updatedAt != widget.document.updatedAt) {
+      _document = widget.document;
+      _loadDocument(forceRefresh: true);
+    }
+  }
+
+  @override
   void dispose() {
+    LibraryRefreshBus.instance.removeListener(_onLibraryChanged);
     super.dispose();
   }
 
-  Future<void> _loadDocument() async {
+  void _onLibraryChanged() {
+    final event = LibraryRefreshBus.instance.lastEvent;
+    if (event == null ||
+        event.kind != LibraryChangeKind.documentUpdated ||
+        event.documentId != _document.id) {
+      return;
+    }
+
+    final previousUpdatedAt = _document.updatedAt;
+    _document = Document(
+      id: _document.id,
+      chapterId: _document.chapterId,
+      title: _document.title,
+      createdAt: _document.createdAt,
+      updatedAt: event.updatedAt ?? DateTime.now().toUtc(),
+      filePath: event.filePath ?? _document.filePath,
+      fileSize: event.fileSize ?? _document.fileSize,
+      pageCount: event.pageCount ?? _document.pageCount,
+      position: _document.position,
+      createdBy: _document.createdBy,
+    );
+
+    // Ensure the pre-append PDF version cannot be served again.
+    DocumentCacheManager.instance.invalidateDocumentVersion(
+      documentId: _document.id,
+      updatedAt: previousUpdatedAt,
+    );
+
+    if (mounted) {
+      _loadDocument(forceRefresh: true);
+    }
+  }
+
+  Future<void> _loadDocument({bool forceRefresh = false}) async {
+    final requestId = ++_loadVersion;
     if (_cachedFile == null) {
       setState(() {
         _isLoading = true;
@@ -67,31 +118,46 @@ class _DocumentScreenState extends State<DocumentScreen> {
       });
     }
 
-    final cacheKey = DocumentCacheManager.cacheKeyFor(widget.document);
+    final cacheKey = DocumentCacheManager.cacheKeyFor(_document);
 
-    final cached = await DocumentCacheManager.instance
-        .getFileFromCache(cacheKey);
-    if (!mounted) return;
-    if (cached != null) {
-      setState(() {
-        _cachedFile = cached.file;
-        _isLoading = false;
-        _errorMessage = null;
-      });
+    if (!forceRefresh) {
+      final cached = await DocumentCacheManager.instance
+          .getFileFromCache(cacheKey);
+      if (!mounted || requestId != _loadVersion) return;
+      if (cached != null) {
+        setState(() {
+          _cachedFile = cached.file;
+          _isLoading = false;
+          _errorMessage = null;
+        });
+      }
     }
 
     try {
       final file = await DocumentCacheManager.instance
           .getSingleFile(_objectPath, key: cacheKey);
-      if (!mounted) return;
+      if (!mounted || requestId != _loadVersion) return;
+      final bool fileChanged = forceRefresh || _cachedFile?.path != file.path;
       setState(() {
         _cachedFile = file;
+        if (fileChanged) {
+          _viewerRevision++;
+        }
         _isLoading = false;
         _errorMessage = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadVersion) return;
       if (_cachedFile != null) {
+        if (forceRefresh) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Pages saved, but could not reload the updated PDF. Reopen to try again.',
+              ),
+            ),
+          );
+        }
         return;
       }
       setState(() {
@@ -102,7 +168,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
   }
 
   void _retry() {
-    _loadDocument();
+    _loadDocument(forceRefresh: _cachedFile != null);
   }
 
   Future<void> _download() async {
@@ -111,7 +177,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
     if (!mounted) return;
     await DocumentDownloadService.instance.downloadDocument(
       context,
-      widget.document,
+      _document,
       bytes: bytes,
     );
   }
@@ -164,7 +230,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
     }
 
     return AppScaffold(
-      title: widget.document.title,
+      title: _document.title,
       showBackButton: true,
       actions: _buildDesktopActions(),
       body: child,
@@ -223,6 +289,9 @@ class _DocumentScreenState extends State<DocumentScreen> {
 
     return PdfViewer.file(
       _cachedFile!.path,
+      key: ValueKey(
+        '${_document.id}_${_document.updatedAt.millisecondsSinceEpoch}_$_viewerRevision',
+      ),
       controller: _pdfController,
       params: PdfViewerParams(
         textSelectionParams: const PdfTextSelectionParams(enabled: false),
