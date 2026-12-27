@@ -19,6 +19,7 @@ class DocumentListItem extends StatelessWidget {
     this.onLongPress,
     this.onSecondaryTap,
     this.onSecondaryTapAt,
+    this.onMiddleClick,
     this.isWindows,
   });
 
@@ -29,6 +30,7 @@ class DocumentListItem extends StatelessWidget {
   final VoidCallback? onLongPress;
   final VoidCallback? onSecondaryTap;
   final ValueChanged<Offset>? onSecondaryTapAt;
+  final VoidCallback? onMiddleClick;
   final bool? isWindows;
 
   @override
@@ -66,6 +68,7 @@ class DocumentListItem extends StatelessWidget {
         onOpen: onTap,
         onSecondaryTap: onSecondaryTap,
         onSecondaryTapAt: onSecondaryTapAt,
+        onMiddleClick: onMiddleClick,
         semanticLabel: document.title,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sm,

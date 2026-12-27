@@ -15,6 +15,16 @@ import 'desktop_tab.dart';
 /// - Each PDF tab holds its own independent [PdfReadingState].
 /// - Active tab ID always references a tab currently in [tabs].
 /// - Listeners are notified only when state actually changes.
+class _ClosedTabEntry {
+  const _ClosedTabEntry({
+    required this.tab,
+    required this.originalIndex,
+  });
+
+  final DesktopTab tab;
+  final int originalIndex;
+}
+
 class DesktopTabController extends ChangeNotifier {
   DesktopTabController()
       : _tabs = <DesktopTab>[const DesktopTab.home(id: homeTabId)],
@@ -23,7 +33,13 @@ class DesktopTabController extends ChangeNotifier {
   static const String homeTabId = 'home';
   static const String settingsTabId = 'settings';
 
+  /// Maximum number of recently closed tabs retained in memory for
+  /// `Ctrl+Shift+T`. Older entries are evicted FIFO when the limit is exceeded.
+  /// History is intentionally session-only and not persisted across restarts.
+  static const int maxClosedHistory = 20;
+
   final List<DesktopTab> _tabs;
+  final List<_ClosedTabEntry> _closedHistory = <_ClosedTabEntry>[];
   String _activeTabId;
   int _nextPdfTabSequence = 1;
 
@@ -40,6 +56,10 @@ class DesktopTabController extends ChangeNotifier {
   int get count => _tabs.length;
 
   bool get hasSettingsTab => _tabs.any((tab) => tab.isSettings);
+
+  int get closedHistoryCount => _closedHistory.length;
+
+  bool get canReopenClosedTab => _closedHistory.isNotEmpty;
 
   DesktopTab? tabById(String tabId) {
     for (final tab in _tabs) {
@@ -117,17 +137,55 @@ class DesktopTabController extends ChangeNotifier {
     return true;
   }
 
+  /// Focuses the pinned Home tab (`Ctrl+T`).
+  bool focusHomeTab() => activateTab(homeTabId);
+
+  /// Switches to the next tab, wrapping from the last tab back to Home
+  /// (`Ctrl+Tab`).
+  bool activateNextTab() {
+    if (_tabs.length <= 1) return false;
+    final nextIndex = (activeIndex + 1) % _tabs.length;
+    return activateTab(_tabs[nextIndex].id);
+  }
+
+  /// Switches to the previous tab, wrapping from Home to the last tab
+  /// (`Ctrl+Shift+Tab`).
+  bool activatePreviousTab() {
+    if (_tabs.length <= 1) return false;
+    final prevIndex = (activeIndex - 1 + _tabs.length) % _tabs.length;
+    return activateTab(_tabs[prevIndex].id);
+  }
+
+  /// Activates the 1-based tab at [number] (`Ctrl+1`..`Ctrl+9`), where `1` is
+  /// Home. Returns `false` (no-op) when [number] is out of range or no tab
+  /// exists at that position.
+  bool activateTabAtNumber(int number) {
+    if (number < 1 || number > 9) return false;
+    final index = number - 1;
+    if (index >= _tabs.length) return false;
+    return activateTab(_tabs[index].id);
+  }
+
   /// Closes the tab identified by [tabId].
   ///
-  /// Home cannot be closed. Closing the active tab selects its immediate left
-  /// neighbor. Closing an inactive tab preserves the active tab. Returns
-  /// `true` if a tab was closed.
+  /// Home cannot be closed and is never recorded in closed-tab history.
+  /// Closing the active tab selects its immediate left neighbor. Closing an
+  /// inactive tab preserves the active tab. Closed tabs are pushed onto the
+  /// bounded in-memory history stack for [reopenLastClosedTab]. Returns `true`
+  /// if a tab was closed.
   bool closeTab(String tabId) {
     final index = indexOfTab(tabId);
     if (index <= 0) return false; // Missing (-1) or pinned Home (0).
 
     final closingActive = _activeTabId == tabId;
-    _tabs.removeAt(index);
+    final removed = _tabs.removeAt(index);
+
+    _closedHistory.add(
+      _ClosedTabEntry(tab: removed, originalIndex: index),
+    );
+    if (_closedHistory.length > maxClosedHistory) {
+      _closedHistory.removeAt(0);
+    }
 
     if (closingActive) {
       _activeTabId = _tabs[index - 1].id;
@@ -135,6 +193,59 @@ class DesktopTabController extends ChangeNotifier {
 
     notifyListeners();
     return true;
+  }
+
+  /// Reopens the most recently closed tab from the in-memory history stack
+  /// (`Ctrl+Shift+T`).
+  ///
+  /// - PDF tabs receive a new unique tab ID while preserving their saved
+  ///   [PdfReadingState] and `roomCreatedBy`.
+  /// - Duplicate PDFs remain completely independent.
+  /// - Settings respects its singleton invariant (focusing the existing tab if
+  ///   already open).
+  /// - Returns `null` without notifying when history is empty.
+  DesktopTab? reopenLastClosedTab({bool activate = true}) {
+    if (_closedHistory.isEmpty) return null;
+
+    final entry = _closedHistory.removeLast();
+    if (entry.tab.isSettings) {
+      final existingIndex = _tabs.indexWhere((tab) => tab.isSettings);
+      if (existingIndex >= 0) {
+        final existing = _tabs[existingIndex];
+        if (activate && _activeTabId != existing.id) {
+          _activeTabId = existing.id;
+          notifyListeners();
+        }
+        return existing;
+      }
+
+      const tab = DesktopTab.settings(id: settingsTabId);
+      final insertIndex = entry.originalIndex.clamp(1, _tabs.length);
+      _tabs.insert(insertIndex, tab);
+      if (activate) {
+        _activeTabId = tab.id;
+      }
+      notifyListeners();
+      return tab;
+    }
+
+    if (entry.tab.isPdf && entry.tab.document != null) {
+      final tab = DesktopTab.pdf(
+        id: _allocatePdfTabId(),
+        document: entry.tab.document!,
+        roomCreatedBy: entry.tab.roomCreatedBy,
+        pdfState: entry.tab.pdfState ?? const PdfReadingState(),
+      );
+      final insertIndex = entry.originalIndex.clamp(1, _tabs.length);
+      _tabs.insert(insertIndex, tab);
+      if (activate) {
+        _activeTabId = tab.id;
+      }
+      notifyListeners();
+      return tab;
+    }
+
+    return null;
   }
 
   /// Moves a movable tab from [oldIndex] to target slot [newIndex] in [tabs].

@@ -441,4 +441,197 @@ void main() {
       expect(notifications, equals(4));
     });
   });
+
+  group('DesktopTabController W4 shortcuts & closed-tab history', () {
+    test('focusHomeTab focuses existing Home tab without notifying if active',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      expect(controller.focusHomeTab(), isFalse);
+      expect(notifications, equals(0));
+
+      controller.openPdf(_makeDoc(id: 'd1', title: 'A.pdf'));
+      notifications = 0;
+      expect(controller.focusHomeTab(), isTrue);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      expect(notifications, equals(1));
+    });
+
+    test('activateNextTab and activatePreviousTab wrap around correctly', () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      // Single Home tab is a no-op.
+      expect(controller.activateNextTab(), isFalse);
+      expect(controller.activatePreviousTab(), isFalse);
+
+      final a = controller.openPdf(_makeDoc(id: 'd1', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'd2', title: 'B.pdf'));
+      // Order: [home, a, b], active b.
+
+      // Forward wraps from last (b) -> Home.
+      expect(controller.activateNextTab(), isTrue);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      expect(controller.activateNextTab(), isTrue);
+      expect(controller.activeTabId, equals(a.id));
+      expect(controller.activateNextTab(), isTrue);
+      expect(controller.activeTabId, equals(b.id));
+
+      // Backward wraps from Home -> last (b).
+      controller.focusHomeTab();
+      expect(controller.activatePreviousTab(), isTrue);
+      expect(controller.activeTabId, equals(b.id));
+      expect(controller.activatePreviousTab(), isTrue);
+      expect(controller.activeTabId, equals(a.id));
+      expect(controller.activatePreviousTab(), isTrue);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+    });
+
+    test('activateTabAtNumber selects valid 1-9 tabs and ignores unavailable',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc(id: 'd1', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'd2', title: 'B.pdf'));
+      // Order: [home, a, b].
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      expect(controller.activateTabAtNumber(1), isTrue);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      expect(controller.activateTabAtNumber(2), isTrue);
+      expect(controller.activeTabId, equals(a.id));
+      expect(controller.activateTabAtNumber(3), isTrue);
+      expect(controller.activeTabId, equals(b.id));
+
+      notifications = 0;
+      expect(controller.activateTabAtNumber(0), isFalse);
+      expect(controller.activateTabAtNumber(4), isFalse);
+      expect(controller.activateTabAtNumber(9), isFalse);
+      expect(controller.activateTabAtNumber(10), isFalse);
+      expect(controller.activeTabId, equals(b.id));
+      expect(notifications, equals(0));
+    });
+
+    test('reopening empty history does nothing', () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      expect(controller.canReopenClosedTab, isFalse);
+      expect(controller.closedHistoryCount, equals(0));
+      expect(controller.reopenLastClosedTab(), isNull);
+      expect(notifications, equals(0));
+    });
+
+    test(
+        'reopening closed PDF tabs restores saved reading state with fresh unique IDs in LIFO order',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final sharedDoc = _makeDoc(id: 'doc-shared', title: 'Physics.pdf');
+
+      final first = controller.openPdf(sharedDoc, roomCreatedBy: 'room-owner');
+      controller.updatePdfState(
+        first.id,
+        (s) => s.copyWith(
+          page: 9,
+          fitMode: PdfFitMode.fitWidth,
+          zoom: 1.4,
+          scrollX: 12.0,
+          scrollY: 310.0,
+          rotationQuarterTurns: 1,
+        ),
+      );
+
+      final second = controller.openPdf(sharedDoc, roomCreatedBy: 'room-owner');
+      controller.updatePdfState(
+        second.id,
+        (s) => s.copyWith(
+          page: 3,
+          fitMode: PdfFitMode.custom,
+          zoom: 2.0,
+          scrollY: 88.0,
+          rotationQuarterTurns: 3,
+        ),
+      );
+
+      final expectedFirstState = controller.tabById(first.id)!.pdfState!;
+      final expectedSecondState = controller.tabById(second.id)!.pdfState!;
+
+      // Close first, then second -> LIFO reopen must bring back second first.
+      expect(controller.closeTab(first.id), isTrue);
+      expect(controller.closeTab(second.id), isTrue);
+      expect(controller.closedHistoryCount, equals(2));
+
+      final reopenedSecond = controller.reopenLastClosedTab()!;
+      expect(reopenedSecond.id, isNot(equals(second.id)));
+      expect(reopenedSecond.id, isNot(equals(first.id)));
+      expect(reopenedSecond.document!.id, equals(sharedDoc.id));
+      expect(reopenedSecond.roomCreatedBy, equals('room-owner'));
+      expect(reopenedSecond.pdfState, equals(expectedSecondState));
+      expect(controller.activeTabId, equals(reopenedSecond.id));
+
+      final reopenedFirst = controller.reopenLastClosedTab()!;
+      expect(reopenedFirst.id, isNot(equals(first.id)));
+      expect(reopenedFirst.id, isNot(equals(reopenedSecond.id)));
+      expect(reopenedFirst.pdfState, equals(expectedFirstState));
+      expect(controller.activeTabId, equals(reopenedFirst.id));
+      expect(controller.closedHistoryCount, equals(0));
+    });
+
+    test('Settings reopening respects singleton invariant and Home is never queued',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      expect(controller.closeTab(DesktopTabController.homeTabId), isFalse);
+      expect(controller.closedHistoryCount, equals(0));
+
+      final settings = controller.openSettings();
+      expect(controller.closeTab(settings.id), isTrue);
+      expect(controller.hasSettingsTab, isFalse);
+
+      // Reopen Settings while closed -> restores singleton.
+      final reopened = controller.reopenLastClosedTab()!;
+      expect(reopened.isSettings, isTrue);
+      expect(controller.tabs.where((t) => t.isSettings).length, equals(1));
+
+      // Close Settings, manually open Settings again, then reopen from history
+      // -> must focus existing singleton rather than duplicating.
+      expect(controller.closeTab(reopened.id), isTrue);
+      final pdf = controller.openPdf(_makeDoc(id: 'd1', title: 'Notes.pdf'));
+      final existing = controller.openSettings();
+      controller.activateTab(pdf.id);
+
+      final fromHistory = controller.reopenLastClosedTab()!;
+      expect(fromHistory.id, equals(existing.id));
+      expect(controller.tabs.where((t) => t.isSettings).length, equals(1));
+      expect(controller.activeTabId, equals(existing.id));
+    });
+
+    test('closed-tab history is bounded to maxClosedHistory', () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      for (int i = 1; i <= DesktopTabController.maxClosedHistory + 5; i++) {
+        final tab = controller.openPdf(_makeDoc(id: 'd-$i', title: 'Doc $i.pdf'));
+        controller.closeTab(tab.id);
+      }
+
+      expect(
+        controller.closedHistoryCount,
+        equals(DesktopTabController.maxClosedHistory),
+      );
+      final latest = controller.reopenLastClosedTab()!;
+      expect(
+        latest.title,
+        equals('Doc ${DesktopTabController.maxClosedHistory + 5}.pdf'),
+      );
+    });
+  });
 }

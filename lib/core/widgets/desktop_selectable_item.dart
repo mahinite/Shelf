@@ -30,6 +30,7 @@ class DesktopSelectableItem extends StatefulWidget {
     this.onSelect,
     this.onSecondaryTap,
     this.onSecondaryTapAt,
+    this.onMiddleClick,
     this.selected = false,
     this.isCard = false,
     this.semanticLabel,
@@ -50,6 +51,10 @@ class DesktopSelectableItem extends StatefulWidget {
   /// cursor-anchored Windows context menus. Takes precedence over
   /// [onSecondaryTap] when both are supplied.
   final ValueChanged<Offset>? onSecondaryTapAt;
+
+  /// Optional middle-click callback (used on Windows document rows to open a
+  /// PDF tab in the background without selecting or navigating).
+  final VoidCallback? onMiddleClick;
 
   /// Whether this item is currently selected in its parent list.
   final bool selected;
@@ -83,6 +88,10 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
   int? _activePointer;
   Offset _pointerDownPosition = Offset.zero;
   bool _pointerMovedBeyondSlop = false;
+
+  int? _activeMiddlePointer;
+  Offset _middleDownPosition = Offset.zero;
+  bool _middleMovedBeyondSlop = false;
 
   late final FocusNode _focusNode;
 
@@ -131,6 +140,11 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
     _setPressedPreview(false);
   }
 
+  void _resetMiddlePointerTracking() {
+    _activeMiddlePointer = null;
+    _middleMovedBeyondSlop = false;
+  }
+
   void _selectAndFocus() {
     _focusNode.requestFocus();
     if (!widget.selected) {
@@ -139,6 +153,16 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
   }
 
   void _handlePointerDown(PointerDownEvent event) {
+    if (event.kind == PointerDeviceKind.mouse &&
+        event.buttons == kMiddleMouseButton) {
+      if (widget.onMiddleClick != null && _activeMiddlePointer == null) {
+        _activeMiddlePointer = event.pointer;
+        _middleDownPosition = event.position;
+        _middleMovedBeyondSlop = false;
+      }
+      return;
+    }
+
     if (_activePointer != null) return;
     if (event.kind == PointerDeviceKind.mouse &&
         event.buttons != kPrimaryMouseButton) {
@@ -152,6 +176,13 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
+    if (event.pointer == _activeMiddlePointer && !_middleMovedBeyondSlop) {
+      if ((event.position - _middleDownPosition).distance > kTouchSlop) {
+        _middleMovedBeyondSlop = true;
+      }
+      return;
+    }
+
     if (event.pointer != _activePointer || _pointerMovedBeyondSlop) return;
     if ((event.position - _pointerDownPosition).distance > kTouchSlop) {
       _pointerMovedBeyondSlop = true;
@@ -160,11 +191,24 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
   }
 
   void _handlePointerCancel(PointerCancelEvent event) {
+    if (event.pointer == _activeMiddlePointer) {
+      _resetMiddlePointerTracking();
+      return;
+    }
     if (event.pointer != _activePointer) return;
     _resetPointerTracking();
   }
 
   void _handlePointerUp(PointerUpEvent event) {
+    if (event.pointer == _activeMiddlePointer) {
+      final bool shouldMiddleClick = !_middleMovedBeyondSlop;
+      _resetMiddlePointerTracking();
+      if (shouldMiddleClick) {
+        widget.onMiddleClick?.call();
+      }
+      return;
+    }
+
     if (event.pointer != _activePointer) return;
     final bool shouldSelect = !_pointerMovedBeyondSlop;
     _resetPointerTracking();

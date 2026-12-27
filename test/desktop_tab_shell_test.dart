@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shelf/core/tabs/desktop_tab.dart';
 import 'package:shelf/core/tabs/desktop_tab_controller.dart';
 import 'package:shelf/core/tabs/desktop_tab_scope.dart';
 import 'package:shelf/core/theme/app_text_styles.dart';
@@ -9,6 +11,7 @@ import 'package:shelf/core/widgets/app_scaffold.dart';
 import 'package:shelf/core/widgets/desktop_shell.dart';
 import 'package:shelf/core/widgets/desktop_tab_strip.dart';
 import 'package:shelf/features/documents/models/document.dart';
+import 'package:shelf/features/documents/widgets/document_list_item.dart';
 
 Document _makeDoc(String id, String title) {
   final now = DateTime.utc(2026, 1, 1);
@@ -26,6 +29,7 @@ class _FakeReader extends StatefulWidget {
   const _FakeReader({
     required this.tabId,
     required this.title,
+    this.initialPage = 1,
     this.focusNode,
     this.onCreated,
     this.onDisposed,
@@ -33,6 +37,7 @@ class _FakeReader extends StatefulWidget {
 
   final String tabId;
   final String title;
+  final int initialPage;
   final FocusNode? focusNode;
   final ValueChanged<String>? onCreated;
   final ValueChanged<String>? onDisposed;
@@ -42,11 +47,12 @@ class _FakeReader extends StatefulWidget {
 }
 
 class _FakeReaderState extends State<_FakeReader> {
-  int page = 1;
+  late int page;
 
   @override
   void initState() {
     super.initState();
+    page = widget.initialPage;
     widget.onCreated?.call(widget.tabId);
   }
 
@@ -125,6 +131,24 @@ Future<void> _dragTab(
   }
   await tester.pump(const Duration(milliseconds: 100));
   await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _sendCtrlShortcut(
+  WidgetTester tester,
+  LogicalKeyboardKey key, {
+  bool shift = false,
+}) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  if (shift) {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  }
+  await tester.sendKeyDownEvent(key);
+  await tester.sendKeyUpEvent(key);
+  if (shift) {
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  }
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
   await tester.pumpAndSettle();
 }
 
@@ -957,6 +981,328 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('DesktopShell W4 keyboard shortcuts & productivity', () {
+    testWidgets(
+        'Ctrl+T focuses Home, Ctrl+Tab and Ctrl+Shift+Tab wrap, and Ctrl+1-9 select valid tabs only',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc('d1', 'Doc A.pdf'));
+      final b = controller.openPdf(_makeDoc('d2', 'Doc B.pdf'));
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home Root'),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Order: [home, a, b], active b.
+      expect(controller.activeTabId, equals(b.id));
+
+      // Ctrl+T focuses existing Home tab.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyT);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+
+      // Ctrl+Tab cycles forward and wraps from last back to Home.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.tab);
+      expect(controller.activeTabId, equals(a.id));
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.tab);
+      expect(controller.activeTabId, equals(b.id));
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.tab);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+
+      // Ctrl+Shift+Tab cycles backward and wraps from Home to last.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.tab, shift: true);
+      expect(controller.activeTabId, equals(b.id));
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.tab, shift: true);
+      expect(controller.activeTabId, equals(a.id));
+
+      // Ctrl+1..3 select valid tabs; Ctrl+9 does nothing.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.digit1);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.digit3);
+      expect(controller.activeTabId, equals(b.id));
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.digit2);
+      expect(controller.activeTabId, equals(a.id));
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.digit9);
+      expect(controller.activeTabId, equals(a.id));
+    });
+
+    testWidgets(
+        'Ctrl+W closes active tab to left neighbor and Ctrl+Shift+T reopens with saved state in LIFO order',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc('d1', 'Doc A.pdf'));
+      controller.updatePdfState(
+        a.id,
+        (s) => s.copyWith(page: 5, fitMode: PdfFitMode.fitWidth),
+      );
+      final b = controller.openPdf(_makeDoc('d2', 'Doc B.pdf'));
+      controller.updatePdfState(
+        b.id,
+        (s) => s.copyWith(page: 8, fitMode: PdfFitMode.custom, zoom: 1.8),
+      );
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home Root'),
+            pdfBuilder: (_, tab) => _FakeReader(
+              tabId: tab.id,
+              title: tab.title,
+              initialPage: tab.pdfState?.page ?? 1,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Close active B -> selects left neighbor A.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      expect(controller.tabById(b.id), isNull);
+      expect(controller.activeTabId, equals(a.id));
+      expect(find.text('Page:5'), findsOneWidget);
+
+      // Close active A -> selects Home.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+
+      // Ctrl+Shift+T reopens A first (last closed), restoring page 5 & fitWidth.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyT, shift: true);
+      final reopenedA = controller.activeTab;
+      expect(reopenedA.id, isNot(equals(a.id)));
+      expect(reopenedA.title, equals('Doc A.pdf'));
+      expect(reopenedA.pdfState?.page, equals(5));
+      expect(reopenedA.pdfState?.fitMode, equals(PdfFitMode.fitWidth));
+      expect(find.text('Page:5'), findsOneWidget);
+
+      // Ctrl+Shift+T reopens B next, restoring page 8 & custom zoom.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyT, shift: true);
+      final reopenedB = controller.activeTab;
+      expect(reopenedB.id, isNot(equals(b.id)));
+      expect(reopenedB.title, equals('Doc B.pdf'));
+      expect(reopenedB.pdfState?.page, equals(8));
+      expect(reopenedB.pdfState?.zoom, equals(1.8));
+      expect(find.text('Page:8'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Ctrl+W on Home prompts exit confirmation; cancel stays open and confirm exits once',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      int exitCalls = 0;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            onExitRequested: () async => exitCalls++,
+            homeBuilder: (_) => const Text('Home Root'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open confirmation dialog.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      expect(find.text('Exit Shelf?'), findsOneWidget);
+
+      // Pressing Ctrl+W again while dialog is open does not duplicate it.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      expect(find.text('Exit Shelf?'), findsOneWidget);
+
+      // Cancel keeps Shelf open without exiting.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Exit Shelf?'), findsNothing);
+      expect(exitCalls, equals(0));
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+
+      // Reopen and confirm exit.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      expect(find.text('Exit Shelf?'), findsOneWidget);
+      await tester.tap(find.text('Exit'));
+      await tester.pumpAndSettle();
+      expect(exitCalls, equals(1));
+    });
+
+    testWidgets(
+        'middle-clicking a document opens a background PDF tab and middle-clicking a tab does nothing',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final doc = _makeDoc('doc-bg', 'Background Notes.pdf');
+      int normalOpens = 0;
+      int selects = 0;
+      int rightClicks = 0;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (context) => AppScaffold(
+              title: 'Shelf',
+              isWindows: true,
+              body: DocumentListItem(
+                document: doc,
+                isWindows: true,
+                onSelect: () => selects++,
+                onTap: () {
+                  normalOpens++;
+                  DesktopTabScope.maybeOf(context)?.openPdf(doc);
+                },
+                onSecondaryTap: () => rightClicks++,
+                onMiddleClick: () => DesktopTabScope.maybeOf(context)?.openPdf(
+                  doc,
+                  activate: false,
+                ),
+              ),
+            ),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Middle-click the document row -> opens background tab, active stays Home.
+      final docRow = find.text('Background Notes.pdf');
+      final middleClick = await tester.startGesture(
+        tester.getCenter(docRow),
+        kind: PointerDeviceKind.mouse,
+        buttons: kMiddleMouseButton,
+      );
+      await tester.pump();
+      await middleClick.up();
+      await tester.pumpAndSettle();
+
+      expect(controller.count, equals(2));
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      expect(normalOpens, equals(0));
+      expect(selects, equals(0));
+      expect(rightClicks, equals(0));
+
+      // Middle-clicking the existing PDF tab chip does nothing (no switch/close/drag).
+      final pdfTab = controller.tabs[1];
+      final tabChip = find.byKey(ValueKey('tab-chip-${pdfTab.id}'));
+      final middleOnTab = await tester.startGesture(
+        tester.getCenter(tabChip),
+        kind: PointerDeviceKind.mouse,
+        buttons: kMiddleMouseButton,
+      );
+      await tester.pump();
+      await middleOnTab.up();
+      await tester.pumpAndSettle();
+
+      expect(controller.count, equals(2));
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+    });
+
+    testWidgets(
+        'text fields and open dialogs block tab shortcuts from closing or switching tabs',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final textController = TextEditingController();
+      addTearDown(textController.dispose);
+      final a = controller.openPdf(_makeDoc('d1', 'Doc A.pdf'));
+      final b = controller.openPdf(_makeDoc('d2', 'Doc B.pdf'));
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const SizedBox.shrink(),
+            pdfBuilder: (ctx, tab) => Column(
+              children: [
+                TextField(controller: textController),
+                ElevatedButton(
+                  onPressed: () => showDialog<void>(
+                    context: ctx,
+                    builder: (_) => const AlertDialog(
+                      title: Text('Rename Room'),
+                      content: Text('Editing'),
+                    ),
+                  ),
+                  child: const Text('Open Dialog'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.activeTabId, equals(b.id));
+
+      // Focus the text field: Ctrl+W and Ctrl+Tab must NOT close or switch tabs.
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump();
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.tab);
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyT);
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.digit1);
+      expect(controller.count, equals(3));
+      expect(controller.activeTabId, equals(b.id));
+
+      // Unfocus text field and open a modal dialog: Ctrl+W must NOT close underlying tab.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.tap(find.text('Open Dialog').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename Room'), findsOneWidget);
+
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyT);
+      expect(controller.count, equals(3));
+      expect(controller.activeTabId, equals(b.id));
+      expect(controller.tabById(a.id), isNotNull);
+    });
+
+    testWidgets('Android shell registers no Windows tab shortcuts',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(412, 915));
+      int exitCalls = 0;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            isWindows: false,
+            onExitRequested: () async => exitCalls++,
+            homeBuilder: (_) => const AppScaffold(
+              title: 'Shelf',
+              isWindows: false,
+              body: Text('Android Home'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      expect(find.text('Exit Shelf?'), findsNothing);
+      expect(exitCalls, equals(0));
+      expect(find.byType(DesktopTabStrip), findsNothing);
+      expect(find.text('Android Home'), findsOneWidget);
     });
   });
 }

@@ -309,6 +309,8 @@ class _ChapterScreenState extends State<ChapterScreen> {
                                 selected: _selectedDocumentId == document.id,
                                 onSelect: () => _selectDocument(document.id),
                                 onTap: () => _openDocument(context, document),
+                                onMiddleClick: () =>
+                                    _openDocumentInBackground(context, document),
                                 onLongPress: () {
                                   HapticService.instance.longPress();
                                   _showDocumentActions(document);
@@ -324,6 +326,20 @@ class _ChapterScreenState extends State<ChapterScreen> {
                         ),
                       ),
                     ),
+    );
+  }
+
+  void _openDocumentInBackground(
+    BuildContext context,
+    Document document,
+  ) {
+    final tabController =
+        PlatformSupport.isWindows ? DesktopTabScope.maybeOf(context) : null;
+    if (tabController == null) return;
+    tabController.openPdf(
+      document,
+      roomCreatedBy: widget.roomCreatedBy,
+      activate: false,
     );
   }
 
