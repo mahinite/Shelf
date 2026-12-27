@@ -20,40 +20,48 @@ import 'core/widgets/desktop_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Windows-only window setup before runApp
+  // Windows-only window geometry setup before runApp. Visibility (show/maximize)
+  // is deferred until after Flutter's first rendered frame so the window never
+  // presents an unpainted white surface during cold startup.
+  bool savedMaximized = false;
+  _WindowSizeListener? windowSizeListener;
   if (PlatformSupport.isWindows) {
     await windowManager.ensureInitialized();
-    const windowOptions = WindowOptions(
+    final prefs = await SharedPreferences.getInstance();
+    final savedWidth = prefs.getDouble('window_width');
+    final savedHeight = prefs.getDouble('window_height');
+    savedMaximized = prefs.getBool('window_maximized') ?? false;
+
+    const minSize = Size(
+      _WindowSizeListener.minWindowWidth,
+      _WindowSizeListener.minWindowHeight,
+    );
+    const defaultSize = Size(1100, 760);
+    final Size initialSize = (savedWidth != null &&
+            savedHeight != null &&
+            savedWidth.isFinite &&
+            savedHeight.isFinite)
+        ? Size(
+            savedWidth.clamp(minSize.width, double.infinity),
+            savedHeight.clamp(minSize.height, double.infinity),
+          )
+        : defaultSize;
+
+    final windowOptions = WindowOptions(
       title: 'Shelf',
-      minimumSize: Size(420, 640),
-      size: Size(1100, 760),
+      minimumSize: minSize,
+      size: initialSize,
       center: true,
       titleBarStyle: TitleBarStyle.normal,
       windowButtonVisibility: true,
       skipTaskbar: false,
     );
-    await windowManager.waitUntilReadyToShow(windowOptions, () async {
-      final prefs = await SharedPreferences.getInstance();
-      final savedWidth = prefs.getDouble('window_width');
-      final savedHeight = prefs.getDouble('window_height');
-      final savedMaximized = prefs.getBool('window_maximized') ?? false;
+    await windowManager.waitUntilReadyToShow(windowOptions);
 
-      if (savedWidth != null && savedHeight != null) {
-        final clampedWidth = savedWidth.clamp(420.0, double.infinity);
-        final clampedHeight = savedHeight.clamp(640.0, double.infinity);
-        await windowManager.setSize(Size(clampedWidth, clampedHeight));
-        await windowManager.center();
-      }
-
-      if (savedMaximized) {
-        await windowManager.maximize();
-      } else {
-        await windowManager.show();
-      }
-    });
-
-    // Debounced persistence of window size and maximized state
-    windowManager.addListener(_WindowSizeListener());
+    // Register now with _isReady = false so startup sizing/maximizing cannot
+    // overwrite persisted normal window bounds.
+    windowSizeListener = _WindowSizeListener();
+    windowManager.addListener(windowSizeListener);
   }
 
   // Set up crash logging before runApp
@@ -95,18 +103,55 @@ Future<void> main() async {
   await HapticService.instance.load();
 
   runApp(const ShelfApp());
+
+  // Reveal the Windows window only after the first application frame has been
+  // rendered, avoiding any unpainted white surface or early maximize race.
+  if (PlatformSupport.isWindows && windowSizeListener != null) {
+    final listener = windowSizeListener;
+    final shouldMaximize = savedMaximized;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (shouldMaximize) {
+        await windowManager.maximize();
+      } else {
+        await windowManager.show();
+      }
+      await windowManager.focus();
+      listener.markReady();
+    });
+  }
 }
 
 class _WindowSizeListener with WindowListener {
-  static const _debounceMs = 300;
+  static const int _debounceMs = 300;
+  static const double minWindowWidth = 420;
+  static const double minWindowHeight = 640;
+
   Timer? _debounceTimer;
+  bool _isReady = false;
+
+  void markReady() {
+    _isReady = true;
+  }
 
   @override
   void onWindowResize() {
+    if (!_isReady) return;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: _debounceMs), () async {
-      final prefs = await SharedPreferences.getInstance();
+      if (!_isReady) return;
+      if (await windowManager.isMaximized() ||
+          await windowManager.isMinimized() ||
+          await windowManager.isFullScreen()) {
+        return;
+      }
       final size = await windowManager.getSize();
+      if (!size.width.isFinite ||
+          !size.height.isFinite ||
+          size.width < minWindowWidth ||
+          size.height < minWindowHeight) {
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble('window_width', size.width);
       await prefs.setDouble('window_height', size.height);
     });
@@ -114,11 +159,14 @@ class _WindowSizeListener with WindowListener {
 
   @override
   void onWindowMaximize() {
+    if (!_isReady) return;
+    _debounceTimer?.cancel();
     _saveMaximized(true);
   }
 
   @override
   void onWindowUnmaximize() {
+    if (!_isReady) return;
     _saveMaximized(false);
   }
 
