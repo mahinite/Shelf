@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/core/tabs/desktop_tab_controller.dart';
@@ -93,6 +94,38 @@ Widget _wrapApp({
     theme: theme ?? AppTheme.theme,
     home: home,
   );
+}
+
+Future<TestGesture> _hoverWidget(WidgetTester tester, Finder finder) async {
+  final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await gesture.addPointer(location: Offset.zero);
+  addTearDown(gesture.removePointer);
+  await tester.pump();
+  await gesture.moveTo(tester.getCenter(finder));
+  await tester.pump();
+  return gesture;
+}
+
+Future<void> _dragTab(
+  WidgetTester tester,
+  Finder finder,
+  Offset totalDelta, {
+  int steps = 10,
+}) async {
+  final gesture = await tester.startGesture(
+    tester.getCenter(finder),
+    kind: PointerDeviceKind.mouse,
+    buttons: kPrimaryButton,
+  );
+  await tester.pump();
+  final step = Offset(totalDelta.dx / steps, totalDelta.dy / steps);
+  for (int i = 0; i < steps; i++) {
+    await gesture.moveBy(step);
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await tester.pump(const Duration(milliseconds: 100));
+  await gesture.up();
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -236,10 +269,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Page:3'), findsOneWidget);
 
-      // Close second (inactive) tab: preserves active first tab and disposes only second.
+      // Close second (inactive) tab: hover first (Option C reveals ×), then
+      // close preserves active first tab and disposes only second.
+      final secondChip = find.byKey(ValueKey('tab-chip-$secondId'));
+      expect(
+        find.descendant(of: secondChip, matching: find.byIcon(Icons.close)),
+        findsNothing,
+      );
+      await _hoverWidget(tester, secondChip);
       await tester.tap(
         find.descendant(
-          of: find.byKey(ValueKey('tab-chip-$secondId')),
+          of: secondChip,
           matching: find.byIcon(Icons.close),
         ),
       );
@@ -527,6 +567,396 @@ void main() {
         expect(find.byType(DesktopTabStrip), findsOneWidget, reason: entry.key);
         expect(tester.takeException(), isNull, reason: entry.key);
       }
+    });
+  });
+
+  group('DesktopTabStrip W3.3 polish & drag reordering', () {
+    testWidgets('Home remains first, cannot be dragged, and never shows close button',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final pdf1 = controller.openPdf(_makeDoc('d1', 'Alpha.pdf'));
+      final pdf2 = controller.openPdf(_makeDoc('d2', 'Beta.pdf'));
+      controller.activateTab(DesktopTabController.homeTabId);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home Body'),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final homeChip = find.byKey(
+        const ValueKey('tab-chip-${DesktopTabController.homeTabId}'),
+      );
+      // Home never displays × even when active and hovered.
+      expect(
+        find.descendant(of: homeChip, matching: find.byIcon(Icons.close)),
+        findsNothing,
+      );
+      final hoverHome = await _hoverWidget(tester, homeChip);
+      expect(
+        find.descendant(of: homeChip, matching: find.byIcon(Icons.close)),
+        findsNothing,
+      );
+      await hoverHome.moveTo(Offset.zero);
+      await tester.pump();
+
+      // Attempting to drag Home right must not move it.
+      await _dragTab(tester, homeChip, const Offset(300, 0));
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, pdf1.id, pdf2.id]),
+      );
+
+      // Attempting to drag a PDF tab left past Home must keep Home at index 0.
+      await _dragTab(
+        tester,
+        find.byKey(ValueKey('tab-chip-${pdf1.id}')),
+        const Offset(-260, 0),
+      );
+      expect(controller.tabs.first.id, equals(DesktopTabController.homeTabId));
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, pdf1.id, pdf2.id]),
+      );
+    });
+
+    testWidgets('PDF tabs reorder horizontally and active tab identity survives',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc('d1', 'Doc A.pdf'));
+      final b = controller.openPdf(_makeDoc('d2', 'Doc B.pdf'));
+      final c = controller.openPdf(_makeDoc('d3', 'Doc C.pdf'));
+      // Each openPdf inserts after and activates the new tab: [home, a, b, c].
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, a.id, b.id, c.id]),
+      );
+      expect(controller.activeTabId, equals(c.id));
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const SizedBox.shrink(),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Drag inactive tab A past tab B -> [home, b, a, c].
+      await _dragTab(
+        tester,
+        find.byKey(ValueKey('tab-chip-${a.id}')),
+        const Offset(250, 0),
+      );
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, b.id, a.id, c.id]),
+      );
+      // Active tab identity (C) is preserved.
+      expect(controller.activeTabId, equals(c.id));
+
+      // Drag active tab C left before A -> [home, b, c, a].
+      await _dragTab(
+        tester,
+        find.byKey(ValueKey('tab-chip-${c.id}')),
+        const Offset(-250, 0),
+      );
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, b.id, c.id, a.id]),
+      );
+      expect(controller.activeTabId, equals(c.id));
+    });
+
+    testWidgets('Settings tab can be reordered among PDF tabs', (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc('d1', 'Doc A.pdf'));
+      final settings = controller.openSettings();
+      // Order: [home, a, settings].
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, a.id, settings.id]),
+      );
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const SizedBox.shrink(),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+            settingsBuilder: (_) => const Text('Settings Body'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _dragTab(
+        tester,
+        find.byKey(ValueKey('tab-chip-${settings.id}')),
+        const Offset(-250, 0),
+      );
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, settings.id, a.id]),
+      );
+      expect(controller.activeTabId, equals(settings.id));
+    });
+
+    testWidgets(
+        'reordering duplicate PDFs preserves independent reader state without recreating widgets',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final created = <String>[];
+      final disposed = <String>[];
+      final sharedDoc = _makeDoc('doc-dup', 'Shared.pdf');
+      final first = controller.openPdf(sharedDoc);
+      final second = controller.openPdf(sharedDoc);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const SizedBox.shrink(),
+            pdfBuilder: (_, tab) => _FakeReader(
+              tabId: tab.id,
+              title: tab.title,
+              onCreated: created.add,
+              onDisposed: disposed.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Advance second copy to page 2.
+      await tester.tap(find.text('NextPage:${second.id}'));
+      await tester.pump();
+      expect(find.text('Page:2'), findsOneWidget);
+
+      // Switch to first copy and advance it to page 4.
+      await tester.tap(find.byKey(ValueKey('tab-chip-${first.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('NextPage:${first.id}'));
+      await tester.tap(find.text('NextPage:${first.id}'));
+      await tester.tap(find.text('NextPage:${first.id}'));
+      await tester.pump();
+      expect(find.text('Page:4'), findsOneWidget);
+
+      created.clear();
+      disposed.clear();
+
+      // Order is [home, first, second]. Drag first right past second -> [home, second, first].
+      await _dragTab(
+        tester,
+        find.byKey(ValueKey('tab-chip-${first.id}')),
+        const Offset(250, 0),
+      );
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, second.id, first.id]),
+      );
+      expect(created, isEmpty);
+      expect(disposed, isEmpty);
+      expect(controller.activeTabId, equals(first.id));
+      expect(find.text('Page:4'), findsOneWidget);
+
+      // Switch to second copy: still on page 2.
+      await tester.tap(find.byKey(ValueKey('tab-chip-${second.id}')));
+      await tester.pumpAndSettle();
+      expect(find.text('Page:2'), findsOneWidget);
+    });
+
+    testWidgets(
+        'close buttons follow Option C, do not shift title, and do not activate or drag on click',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final activations = <String>[];
+      controller.addListener(() {
+        activations.add(controller.activeTabId);
+      });
+
+      final a = controller.openPdf(_makeDoc('d1', 'Active.pdf'));
+      final b = controller.openPdf(_makeDoc('d2', 'Inactive.pdf'));
+      controller.activateTab(a.id);
+      activations.clear();
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const SizedBox.shrink(),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final activeChip = find.byKey(ValueKey('tab-chip-${a.id}'));
+      final inactiveChip = find.byKey(ValueKey('tab-chip-${b.id}'));
+
+      // Active shows ×; inactive hides ×.
+      expect(
+        find.descendant(of: activeChip, matching: find.byIcon(Icons.close)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: inactiveChip, matching: find.byIcon(Icons.close)),
+        findsNothing,
+      );
+
+      final titleBeforeHover = tester.getTopLeft(find.text('Inactive.pdf')).dx;
+
+      // Hovering inactive reveals × without shifting the title horizontally.
+      await _hoverWidget(tester, inactiveChip);
+      expect(
+        find.descendant(of: inactiveChip, matching: find.byIcon(Icons.close)),
+        findsOneWidget,
+      );
+      final titleAfterHover = tester.getTopLeft(find.text('Inactive.pdf')).dx;
+      expect(titleAfterHover, equals(titleBeforeHover));
+
+      // Clicking × on inactive closes it without activating it or dragging.
+      final closeBtn = find.descendant(
+        of: inactiveChip,
+        matching: find.byIcon(Icons.close),
+      );
+      final closeGesture = await tester.startGesture(
+        tester.getCenter(closeBtn),
+        kind: PointerDeviceKind.mouse,
+        buttons: kPrimaryButton,
+      );
+      await tester.pump();
+      await closeGesture.up();
+      await tester.pumpAndSettle();
+
+      expect(controller.tabById(b.id), isNull);
+      expect(controller.activeTabId, equals(a.id));
+      expect(activations, isNot(contains(b.id)));
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, a.id]),
+      );
+    });
+
+    testWidgets('cancelled drag preserves tab order, active tab, and state',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc('d1', 'Doc A.pdf'));
+      final b = controller.openPdf(_makeDoc('d2', 'Doc B.pdf'));
+      final originalOrder = controller.tabs.map((t) => t.id).toList();
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const SizedBox.shrink(),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(ValueKey('tab-chip-${a.id}'))),
+        kind: PointerDeviceKind.mouse,
+        buttons: kPrimaryButton,
+      );
+      await tester.pump();
+      await gesture.moveBy(const Offset(120, 0));
+      await tester.pump(const Duration(milliseconds: 32));
+      await gesture.moveBy(const Offset(120, 0));
+      await tester.pump(const Duration(milliseconds: 32));
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+
+      expect(controller.tabs.map((t) => t.id).toList(), equals(originalOrder));
+      expect(controller.activeTabId, equals(b.id));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'long titles truncate with ellipsis and tooltip; many tabs stay usable in narrow windows',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(420, 640));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      const longTitle =
+          'Extremely Long Quantum Mechanics Lecture Notes Chapter Twelve.pdf';
+      final first = controller.openPdf(_makeDoc('doc-1', longTitle));
+      for (int i = 2; i <= 8; i++) {
+        controller.openPdf(_makeDoc('doc-$i', 'Study Guide $i.pdf'));
+      }
+      final last = controller.openSettings();
+
+      await tester.pumpWidget(
+        _wrapApp(
+          theme: AppTheme.darkTheme,
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const SizedBox.shrink(),
+            pdfBuilder: (_, tab) => _FakeReader(tabId: tab.id, title: tab.title),
+            settingsBuilder: (_) => const Text('Settings'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Switching to the first (off-screen left) tab scrolls it back into view.
+      controller.activateTab(first.id);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('tab-chip-${first.id}')),
+        findsOneWidget,
+      );
+      final titleText = tester.widget<Text>(find.text(longTitle));
+      expect(titleText.overflow, equals(TextOverflow.ellipsis));
+      expect(titleText.maxLines, equals(1));
+      expect(
+        find.ancestor(
+          of: find.text(longTitle),
+          matching: find.byWidgetPredicate(
+            (w) => w is Tooltip && w.message == longTitle,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Switching to the last (off-screen right) tab scrolls it into view.
+      controller.activateTab(last.id);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('tab-chip-${last.id}')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 }
