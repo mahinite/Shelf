@@ -23,6 +23,29 @@ Route<T> buildShelfPageRoute<T>({
   );
 }
 
+/// Route names and ancestor navigation helpers for the library hierarchy.
+///
+/// Breadcrumbs use these names with [NavigatorState.popUntil] so returning to
+/// an ancestor reuses the existing screen instance instead of pushing a
+/// duplicate copy.
+class ShelfRoutes {
+  ShelfRoutes._();
+
+  static String room(String roomId) => '/rooms/$roomId';
+  static String subject(String subjectId) => '/subjects/$subjectId';
+  static String chapter(String chapterId) => '/chapters/$chapterId';
+
+  static void popToHome(BuildContext context) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  static void popToNamed(BuildContext context, String routeName) {
+    Navigator.of(context).popUntil(
+      (route) => route.settings.name == routeName || route.isFirst,
+    );
+  }
+}
+
 /// Subtle Android-only library hierarchy transition: gentle fade-in plus a
 /// small horizontal drift toward the destination, reversing smoothly on pop.
 ///

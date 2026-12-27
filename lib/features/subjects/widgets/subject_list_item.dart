@@ -17,6 +17,7 @@ class SubjectListItem extends StatelessWidget {
     this.selected = false,
     this.onLongPress,
     this.onSecondaryTap,
+    this.onSecondaryTapAt,
     this.isWindows,
   });
 
@@ -26,6 +27,7 @@ class SubjectListItem extends StatelessWidget {
   final bool selected;
   final VoidCallback? onLongPress;
   final VoidCallback? onSecondaryTap;
+  final ValueChanged<Offset>? onSecondaryTapAt;
   final bool? isWindows;
 
   @override
@@ -67,6 +69,7 @@ class SubjectListItem extends StatelessWidget {
         onOpen: onTap,
         onLongPress: onLongPress,
         onSecondaryTap: onSecondaryTap,
+        onSecondaryTapAt: onSecondaryTapAt,
         semanticLabel: subject.name,
         padding: const EdgeInsets.all(AppSpacing.md),
         child: row,

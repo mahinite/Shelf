@@ -3,12 +3,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/room.dart';
 import '../../../core/navigation/shelf_page_route.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/haptic_service.dart';
 import '../../../core/services/library_refresh.dart';
 import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/desktop_breadcrumbs.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
 import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
@@ -280,17 +282,32 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
-  void _showSubjectActions(Subject subject) {
+  void _showSubjectActions(Subject subject, {Offset? globalPosition}) {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
     final isRoomCreator = currentUserId == widget.room.createdBy;
+    Future<void> onRename(String newName) => _renameSubject(subject, newName);
+    final onDelete = isRoomCreator ? () => _deleteSubject(subject) : null;
+
+    if (PlatformSupport.isWindows && globalPosition != null) {
+      showLibraryItemContextMenu(
+        context: context,
+        globalPosition: globalPosition,
+        currentName: subject.name,
+        itemType: 'Subject',
+        hasChildren: true,
+        onRename: onRename, // rename is allowed for all members
+        onDelete: onDelete,
+      );
+      return;
+    }
 
     showRenameDeleteSheet(
       context: context,
       currentName: subject.name,
       itemType: 'Subject',
       hasChildren: true,
-      onRename: (newName) => _renameSubject(subject, newName), // rename is allowed for all members
-      onDelete: isRoomCreator ? () => _deleteSubject(subject) : null,
+      onRename: onRename, // rename is allowed for all members
+      onDelete: onDelete,
     );
   }
 
@@ -299,6 +316,13 @@ class _RoomScreenState extends State<RoomScreen> {
     return AppScaffold(
       title: widget.room.name,
       showBackButton: true,
+      breadcrumbs: [
+        BreadcrumbItem(
+          label: 'Home',
+          onTap: () => ShelfRoutes.popToHome(context),
+        ),
+        BreadcrumbItem(label: widget.room.name),
+      ],
       actions: [
         IconButton(
           icon: const Icon(Icons.people_outline),
@@ -363,9 +387,13 @@ class _RoomScreenState extends State<RoomScreen> {
                                 HapticService.instance.open();
                                 await Navigator.of(context).push(
                                   buildShelfPageRoute(
+                                    settings: RouteSettings(
+                                      name: ShelfRoutes.subject(subject.id),
+                                    ),
                                     builder: (_) => SubjectScreen(
                                       subject: subject,
                                       roomCreatedBy: widget.room.createdBy,
+                                      roomName: widget.room.name,
                                     ),
                                   ),
                                 );
@@ -379,6 +407,10 @@ class _RoomScreenState extends State<RoomScreen> {
                                 _showSubjectActions(subject);
                               },
                               onSecondaryTap: () => _showSubjectActions(subject),
+                              onSecondaryTapAt: (pos) => _showSubjectActions(
+                                subject,
+                                globalPosition: pos,
+                              ),
                             );
                           },
                         ),

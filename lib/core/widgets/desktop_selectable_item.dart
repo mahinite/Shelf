@@ -28,6 +28,7 @@ class DesktopSelectableItem extends StatefulWidget {
     this.onSelect,
     this.onLongPress,
     this.onSecondaryTap,
+    this.onSecondaryTapAt,
     this.selected = false,
     this.isCard = false,
     this.semanticLabel,
@@ -46,6 +47,11 @@ class DesktopSelectableItem extends StatefulWidget {
 
   /// Preserved secondary-click (right-click) action callback.
   final VoidCallback? onSecondaryTap;
+
+  /// Secondary-click callback receiving the pointer's global position for
+  /// cursor-anchored Windows context menus. Takes precedence over
+  /// [onSecondaryTap] when both are supplied.
+  final ValueChanged<Offset>? onSecondaryTapAt;
 
   /// Whether this item is currently selected in its parent list.
   final bool selected;
@@ -183,6 +189,15 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
     widget.onOpen();
   }
 
+  void _handleSecondaryTapUp(TapUpDetails details) {
+    _selectAndFocus();
+    if (widget.onSecondaryTapAt != null) {
+      widget.onSecondaryTapAt!(details.globalPosition);
+    } else {
+      widget.onSecondaryTap?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool windows = widget.isWindows ?? PlatformSupport.isWindows;
@@ -275,7 +290,10 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
               onDoubleTap: _handleOpen,
               onLongPress:
                   widget.onLongPress == null ? null : _handleLongPress,
-              onSecondaryTap: widget.onSecondaryTap,
+              onSecondaryTapUp: (widget.onSecondaryTapAt != null ||
+                      widget.onSecondaryTap != null)
+                  ? _handleSecondaryTapUp
+                  : null,
               child: content,
             ),
           ),

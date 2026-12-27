@@ -5,6 +5,7 @@ import '../models/chapter.dart';
 import '../../documents/models/document.dart';
 import '../../documents/services/document_download_service.dart';
 import '../../../core/navigation/shelf_page_route.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/haptic_service.dart';
 import '../../../core/services/document_cache_manager.dart';
@@ -13,6 +14,7 @@ import '../../../core/services/list_load_controller.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/desktop_breadcrumbs.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
 import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
@@ -25,10 +27,16 @@ class ChapterScreen extends StatefulWidget {
     super.key,
     required this.chapter,
     required this.roomCreatedBy,
+    this.roomId,
+    this.roomName,
+    this.subjectName,
   });
 
   final Chapter chapter;
   final String roomCreatedBy;
+  final String? roomId;
+  final String? roomName;
+  final String? subjectName;
 
   @override
   State<ChapterScreen> createState() => _ChapterScreenState();
@@ -193,28 +201,72 @@ class _ChapterScreenState extends State<ChapterScreen> {
     await DocumentDownloadService.instance.downloadDocument(context, document);
   }
 
-  void _showDocumentActions(Document document) {
+  void _showDocumentActions(Document document, {Offset? globalPosition}) {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
     final isRoomCreator = currentUserId == widget.roomCreatedBy;
     final isUploader = currentUserId == document.createdBy;
     final canDelete = isRoomCreator || isUploader;
+    Future<void> onRename(String newName) => _renameDocument(document, newName);
+    Future<void> onDownload() => _downloadDocument(document);
+    final onDelete = canDelete ? () => _deleteDocument(document) : null;
+
+    if (PlatformSupport.isWindows && globalPosition != null) {
+      showLibraryItemContextMenu(
+        context: context,
+        globalPosition: globalPosition,
+        currentName: document.title,
+        itemType: 'Document',
+        hasChildren: false,
+        onRename: onRename, // rename is allowed for all members
+        onDownload: onDownload,
+        onDelete: onDelete,
+      );
+      return;
+    }
 
     showRenameDeleteSheet(
       context: context,
       currentName: document.title,
       itemType: 'Document',
       hasChildren: false,
-      onRename: (newName) => _renameDocument(document, newName), // rename is allowed for all members
-      onDownload: () => _downloadDocument(document),
-      onDelete: canDelete ? () => _deleteDocument(document) : null,
+      onRename: onRename, // rename is allowed for all members
+      onDownload: onDownload,
+      onDelete: onDelete,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final breadcrumbs = <BreadcrumbItem>[
+      BreadcrumbItem(
+        label: 'Home',
+        onTap: () => ShelfRoutes.popToHome(context),
+      ),
+      if (widget.roomName != null && widget.roomName!.isNotEmpty)
+        BreadcrumbItem(
+          label: widget.roomName!,
+          onTap: widget.roomId != null && widget.roomId!.isNotEmpty
+              ? () => ShelfRoutes.popToNamed(
+                    context,
+                    ShelfRoutes.room(widget.roomId!),
+                  )
+              : null,
+        ),
+      if (widget.subjectName != null && widget.subjectName!.isNotEmpty)
+        BreadcrumbItem(
+          label: widget.subjectName!,
+          onTap: () => ShelfRoutes.popToNamed(
+            context,
+            ShelfRoutes.subject(widget.chapter.subjectId),
+          ),
+        ),
+      BreadcrumbItem(label: widget.chapter.name),
+    ];
+
     return AppScaffold(
       title: widget.chapter.name,
       showBackButton: true,
+      breadcrumbs: breadcrumbs,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -261,6 +313,10 @@ class _ChapterScreenState extends State<ChapterScreen> {
                                   _showDocumentActions(document);
                                 },
                                 onSecondaryTap: () => _showDocumentActions(document),
+                                onSecondaryTapAt: (pos) => _showDocumentActions(
+                                  document,
+                                  globalPosition: pos,
+                                ),
                               );
                             },
                           ),

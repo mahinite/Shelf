@@ -646,7 +646,7 @@ void main() {
       expect(key.currentState!.selectedId, isNull);
     });
 
-    testWidgets('right-click and long-press fire callbacks without opening',
+    testWidgets('right-click selects and fires callback; long-press does not open',
         (tester) async {
       final opened = <String>[];
       final secondary = <String>[];
@@ -674,15 +674,15 @@ void main() {
       await mouse.up();
       await tester.pump();
 
+      // W2.3: right-click selects the targeted item immediately without opening.
       expect(secondary, equals(['r1']));
-      expect(key.currentState!.selectedId, isNull);
+      expect(key.currentState!.selectedId, equals('r1'));
       expect(opened, isEmpty);
 
       await tester.longPress(find.text('Chemistry'));
       await tester.pump();
 
       expect(longPressed, equals(['r1']));
-      expect(key.currentState!.selectedId, isNull);
       expect(opened, isEmpty);
     });
   });

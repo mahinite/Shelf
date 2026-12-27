@@ -6,6 +6,7 @@ import '../theme/app_text_styles.dart';
 import '../theme/notebook_background.dart';
 import '../theme/shelf_colors.dart';
 import 'bottom_action_bar.dart';
+import 'desktop_breadcrumbs.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/documents/screens/scan_config_screen.dart';
 import '../../core/platform/platform_support.dart';
@@ -24,6 +25,7 @@ class AppScaffold extends StatelessWidget {
     this.actions,
     this.showSettingsAction = true,
     this.onSettingsTap,
+    this.breadcrumbs,
     this.isWindows,
   });
 
@@ -39,6 +41,10 @@ class AppScaffold extends StatelessWidget {
   /// Optional override for Settings navigation (defaults to pushing
   /// [SettingsScreen]). Useful for tests and future desktop tab integration.
   final VoidCallback? onSettingsTap;
+
+  /// Optional library navigation breadcrumbs rendered on Windows only. Leave
+  /// null on non-library screens such as Settings and the PDF reader.
+  final List<BreadcrumbItem>? breadcrumbs;
 
   /// Overrides platform detection in tests. Defaults to
   /// [PlatformSupport.isWindows].
@@ -102,7 +108,20 @@ Future<void> _handleScanTap(BuildContext context) async {
     final bool isDesktop = isWindows ?? PlatformSupport.isDesktop;
     final bool enableBackShortcuts = showBackButton && isDesktop;
 
-    Widget child = NotebookBackground(child: body);
+    final Widget content = windows && breadcrumbs != null && breadcrumbs!.isNotEmpty
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DesktopBreadcrumbs(
+                items: breadcrumbs!,
+                isWindows: true,
+              ),
+              Expanded(child: body),
+            ],
+          )
+        : body;
+
+    Widget child = NotebookBackground(child: content);
 
     if (enableBackShortcuts) {
       child = Focus(

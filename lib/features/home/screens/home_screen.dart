@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/navigation/shelf_page_route.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/haptic_service.dart';
 import '../../../core/services/library_refresh.dart';
@@ -10,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/desktop_breadcrumbs.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
 import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
@@ -395,6 +397,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         final leftRoom = await Navigator.of(context).push<bool>(
           buildShelfPageRoute<bool>(
+            settings: RouteSettings(name: ShelfRoutes.room(room.id)),
             builder: (_) => RoomScreen(room: room),
           ),
         );
@@ -412,17 +415,33 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _showRoomActions(Room room) {
+  void _showRoomActions(Room room, {Offset? globalPosition}) {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
     final isCreator = currentUserId == room.createdBy;
-    
+    final onRename =
+        isCreator ? (String newName) => _renameRoom(room, newName) : null;
+    final onDelete = isCreator ? () => _deleteRoom(room) : null;
+
+    if (PlatformSupport.isWindows && globalPosition != null) {
+      showLibraryItemContextMenu(
+        context: context,
+        globalPosition: globalPosition,
+        currentName: room.name,
+        itemType: 'Room',
+        hasChildren: true,
+        onRename: onRename,
+        onDelete: onDelete,
+      );
+      return;
+    }
+
     showRenameDeleteSheet(
       context: context,
       currentName: room.name,
       itemType: 'Room',
       hasChildren: true,
-      onRename: isCreator ? (newName) => _renameRoom(room, newName) : null,
-      onDelete: isCreator ? () => _deleteRoom(room) : null,
+      onRename: onRename,
+      onDelete: onDelete,
     );
   }
 
@@ -430,6 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'Shelf',
+      breadcrumbs: const [BreadcrumbItem(label: 'Home')],
       body: Stack(
         children: [
           if (_isLoading)
@@ -487,6 +507,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         HapticService.instance.open();
                         final leftRoom = await Navigator.of(context).push<bool>(
                           buildShelfPageRoute<bool>(
+                            settings: RouteSettings(
+                              name: ShelfRoutes.room(room.id),
+                            ),
                             builder: (_) => RoomScreen(
                               room: room,
                             ),
@@ -502,6 +525,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         _showRoomActions(room);
                       },
                       onSecondaryTap: () => _showRoomActions(room),
+                      onSecondaryTapAt: (pos) =>
+                          _showRoomActions(room, globalPosition: pos),
                     ),
                     const SizedBox(height: AppSpacing.md),
                   ],

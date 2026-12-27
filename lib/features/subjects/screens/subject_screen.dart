@@ -12,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/shelf_colors.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/desktop_breadcrumbs.dart';
 import '../../../core/widgets/desktop_content_frame.dart';
 import '../../../core/widgets/desktop_selectable_item.dart';
 import '../../../core/widgets/rename_delete_sheet.dart';
@@ -25,10 +26,12 @@ class SubjectScreen extends StatefulWidget {
     super.key,
     required this.subject,
     required this.roomCreatedBy,
+    this.roomName,
   });
 
   final Subject subject;
   final String roomCreatedBy;
+  final String? roomName;
 
   @override
   State<SubjectScreen> createState() => _SubjectScreenState();
@@ -287,25 +290,57 @@ class _SubjectScreenState extends State<SubjectScreen> {
     }
   }
 
-  void _showChapterActions(Chapter chapter) {
+  void _showChapterActions(Chapter chapter, {Offset? globalPosition}) {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
     final isRoomCreator = currentUserId == widget.roomCreatedBy;
+    Future<void> onRename(String newName) => _renameChapter(chapter, newName);
+    final onDelete = isRoomCreator ? () => _deleteChapter(chapter) : null;
+
+    if (PlatformSupport.isWindows && globalPosition != null) {
+      showLibraryItemContextMenu(
+        context: context,
+        globalPosition: globalPosition,
+        currentName: chapter.name,
+        itemType: 'Chapter',
+        hasChildren: true,
+        onRename: onRename, // rename is allowed for all members
+        onDelete: onDelete,
+      );
+      return;
+    }
 
     showRenameDeleteSheet(
       context: context,
       currentName: chapter.name,
       itemType: 'Chapter',
       hasChildren: true,
-      onRename: (newName) => _renameChapter(chapter, newName), // rename is allowed for all members
-      onDelete: isRoomCreator ? () => _deleteChapter(chapter) : null,
+      onRename: onRename, // rename is allowed for all members
+      onDelete: onDelete,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final breadcrumbs = <BreadcrumbItem>[
+      BreadcrumbItem(
+        label: 'Home',
+        onTap: () => ShelfRoutes.popToHome(context),
+      ),
+      if (widget.roomName != null && widget.roomName!.isNotEmpty)
+        BreadcrumbItem(
+          label: widget.roomName!,
+          onTap: () => ShelfRoutes.popToNamed(
+            context,
+            ShelfRoutes.room(widget.subject.roomId),
+          ),
+        ),
+      BreadcrumbItem(label: widget.subject.name),
+    ];
+
     return AppScaffold(
       title: widget.subject.name,
       showBackButton: true,
+      breadcrumbs: breadcrumbs,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -371,9 +406,15 @@ class _SubjectScreenState extends State<SubjectScreen> {
                               HapticService.instance.open();
                               await Navigator.of(context).push(
                                 buildShelfPageRoute(
+                                  settings: RouteSettings(
+                                    name: ShelfRoutes.chapter(chapter.id),
+                                  ),
                                   builder: (_) => ChapterScreen(
                                     chapter: chapter,
                                     roomCreatedBy: widget.roomCreatedBy,
+                                    roomId: widget.subject.roomId,
+                                    roomName: widget.roomName,
+                                    subjectName: widget.subject.name,
                                   ),
                                 ),
                               );
@@ -395,6 +436,10 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                   _showChapterActions(chapter);
                                 },
                                 onSecondaryTap: () => _showChapterActions(chapter),
+                                onSecondaryTapAt: (pos) => _showChapterActions(
+                                  chapter,
+                                  globalPosition: pos,
+                                ),
                                 semanticLabel: chapter.name,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.sm,
