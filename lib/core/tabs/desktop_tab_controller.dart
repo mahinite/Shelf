@@ -1,0 +1,178 @@
+import 'package:flutter/foundation.dart';
+
+import '../../features/documents/models/document.dart';
+import 'desktop_tab.dart';
+
+/// State controller for Windows browser-style tabs.
+///
+/// Follows Shelf's existing [ChangeNotifier] pattern (matching
+/// `LibraryRefreshBus`). Enforces these invariants across every operation:
+/// - Exactly one Home tab exists, pinned at index `0`.
+/// - Home cannot be closed or moved.
+/// - At most one Settings tab exists; reopening focuses it.
+/// - Every PDF open creates a new tab with a unique ID, independent of
+///   [Document.id], inserted immediately after the active tab.
+/// - Each PDF tab holds its own independent [PdfReadingState].
+/// - Active tab ID always references a tab currently in [tabs].
+/// - Listeners are notified only when state actually changes.
+class DesktopTabController extends ChangeNotifier {
+  DesktopTabController()
+      : _tabs = <DesktopTab>[const DesktopTab.home(id: homeTabId)],
+        _activeTabId = homeTabId;
+
+  static const String homeTabId = 'home';
+  static const String settingsTabId = 'settings';
+
+  final List<DesktopTab> _tabs;
+  String _activeTabId;
+  int _nextPdfTabSequence = 1;
+
+  /// Immutable snapshot of tabs in visual order. Home is always at index `0`.
+  List<DesktopTab> get tabs => List<DesktopTab>.unmodifiable(_tabs);
+
+  String get activeTabId => _activeTabId;
+
+  DesktopTab get activeTab =>
+      _tabs.firstWhere((tab) => tab.id == _activeTabId);
+
+  int get activeIndex => _tabs.indexWhere((tab) => tab.id == _activeTabId);
+
+  int get count => _tabs.length;
+
+  bool get hasSettingsTab => _tabs.any((tab) => tab.isSettings);
+
+  DesktopTab? tabById(String tabId) {
+    for (final tab in _tabs) {
+      if (tab.id == tabId) return tab;
+    }
+    return null;
+  }
+
+  int indexOfTab(String tabId) => _tabs.indexWhere((tab) => tab.id == tabId);
+
+  String _allocatePdfTabId() => 'pdf-${_nextPdfTabSequence++}';
+
+  int _insertIndexAfterActive() {
+    final current = activeIndex;
+    if (current < 0) return _tabs.length;
+    return (current + 1).clamp(1, _tabs.length);
+  }
+
+  /// Opens [document] in a brand-new PDF tab inserted beside the active tab.
+  ///
+  /// Always allocates a unique tab ID even if [document.id] is already open.
+  /// Set [activate] to `false` to open in the background without changing the
+  /// active tab.
+  DesktopTab openPdf(
+    Document document, {
+    String? roomCreatedBy,
+    bool activate = true,
+    PdfReadingState initialState = const PdfReadingState(),
+  }) {
+    final tab = DesktopTab.pdf(
+      id: _allocatePdfTabId(),
+      document: document,
+      roomCreatedBy: roomCreatedBy,
+      pdfState: initialState,
+    );
+    _tabs.insert(_insertIndexAfterActive(), tab);
+    if (activate) {
+      _activeTabId = tab.id;
+    }
+    notifyListeners();
+    return tab;
+  }
+
+  /// Opens the singleton Settings tab beside the active tab, or focuses the
+  /// existing Settings tab if one is already open.
+  DesktopTab openSettings({bool activate = true}) {
+    final existingIndex = _tabs.indexWhere((tab) => tab.isSettings);
+    if (existingIndex >= 0) {
+      final existing = _tabs[existingIndex];
+      if (activate && _activeTabId != existing.id) {
+        _activeTabId = existing.id;
+        notifyListeners();
+      }
+      return existing;
+    }
+
+    const tab = DesktopTab.settings(id: settingsTabId);
+    _tabs.insert(_insertIndexAfterActive(), tab);
+    if (activate) {
+      _activeTabId = tab.id;
+    }
+    notifyListeners();
+    return tab;
+  }
+
+  /// Activates an existing tab by [tabId]. Returns `true` if the active tab
+  /// changed, or `false` (without notifying) for unknown or already-active IDs.
+  bool activateTab(String tabId) {
+    if (_activeTabId == tabId) return false;
+    final index = indexOfTab(tabId);
+    if (index < 0) return false;
+
+    _activeTabId = tabId;
+    notifyListeners();
+    return true;
+  }
+
+  /// Closes the tab identified by [tabId].
+  ///
+  /// Home cannot be closed. Closing the active tab selects its immediate left
+  /// neighbor. Closing an inactive tab preserves the active tab. Returns
+  /// `true` if a tab was closed.
+  bool closeTab(String tabId) {
+    final index = indexOfTab(tabId);
+    if (index <= 0) return false; // Missing (-1) or pinned Home (0).
+
+    final closingActive = _activeTabId == tabId;
+    _tabs.removeAt(index);
+
+    if (closingActive) {
+      _activeTabId = _tabs[index - 1].id;
+    }
+
+    notifyListeners();
+    return true;
+  }
+
+  /// Moves a movable tab from [oldIndex] to target slot [newIndex] in [tabs].
+  ///
+  /// Home remains pinned at index `0`, so any index `<= 0`, out-of-range index,
+  /// or no-op move returns `false` without notifying. Tab identity and
+  /// [activeTabId] are preserved across reordering.
+  bool reorderTab(int oldIndex, int newIndex) {
+    if (oldIndex <= 0 || oldIndex >= _tabs.length) return false;
+    if (newIndex <= 0 || newIndex >= _tabs.length) return false;
+    if (oldIndex == newIndex) return false;
+
+    final tab = _tabs.removeAt(oldIndex);
+    _tabs.insert(newIndex, tab);
+    notifyListeners();
+    return true;
+  }
+
+  /// Updates the runtime [PdfReadingState] of the PDF tab identified by [tabId].
+  ///
+  /// Leaves other tabs (including duplicates of the same document) untouched.
+  /// Returns `false` without notifying if [tabId] is missing, not a PDF tab, or
+  /// the updater returns an equal state.
+  bool updatePdfState(
+    String tabId,
+    PdfReadingState Function(PdfReadingState current) updater,
+  ) {
+    final index = indexOfTab(tabId);
+    if (index < 0) return false;
+
+    final tab = _tabs[index];
+    if (!tab.isPdf || tab.pdfState == null) return false;
+
+    final nextState = updater(tab.pdfState!);
+    if (nextState == tab.pdfState) return false;
+
+    _tabs[index] = tab.copyWith(pdfState: nextState);
+    notifyListeners();
+    return true;
+  }
+}
