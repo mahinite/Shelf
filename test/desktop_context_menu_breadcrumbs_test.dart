@@ -5,10 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/core/navigation/shelf_page_route.dart';
 import 'package:shelf/core/theme/app_text_styles.dart';
 import 'package:shelf/core/theme/app_theme.dart';
+import 'package:shelf/core/theme/shelf_colors.dart';
 import 'package:shelf/core/widgets/app_scaffold.dart';
 import 'package:shelf/core/widgets/desktop_breadcrumbs.dart';
 import 'package:shelf/core/widgets/desktop_selectable_item.dart';
 import 'package:shelf/core/widgets/rename_delete_sheet.dart';
+import 'package:shelf/features/rooms/models/room.dart';
+import 'package:shelf/features/rooms/widgets/room_card.dart';
 
 class _TestItem {
   const _TestItem({
@@ -470,6 +473,83 @@ void main() {
       await tester.pumpAndSettle();
       expect(deleted, equals(1));
     });
+
+    testWidgets(
+        'Windows RoomCard hold-click does not trigger long-press; Android RoomCard still does',
+        (tester) async {
+      final room = Room(
+        id: 'room-1',
+        name: 'Exam Prep',
+        createdBy: 'user-1',
+        createdAt: DateTime.utc(2026, 1, 1),
+        subjectCount: 2,
+      );
+      var winLongPress = 0;
+      var winRightClick = 0;
+      var winOpened = 0;
+      var androidLongPress = 0;
+
+      // Windows: hold-click does not fire onLongPress or open popup; right-click does.
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      await tester.pumpWidget(
+        _wrapApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                RoomCard(
+                  room: room,
+                  isWindows: true,
+                  onTap: () => winOpened++,
+                  onLongPress: () => winLongPress++,
+                  onSecondaryTapAt: (_) => winRightClick++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final winCenter = tester.getCenter(find.text('Exam Prep'));
+      final holdMouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        buttons: kPrimaryMouseButton,
+      );
+      await holdMouse.down(winCenter);
+      await tester.pump(const Duration(milliseconds: 650));
+      await holdMouse.up();
+      await holdMouse.removePointer();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(winLongPress, equals(0));
+      expect(winRightClick, equals(0));
+      expect(winOpened, equals(0));
+
+      await _rightClickAt(tester, winCenter);
+      expect(winRightClick, equals(1));
+      expect(winLongPress, equals(0));
+      expect(winOpened, equals(0));
+
+      // Android: long-press callback still fires as before.
+      await _setSurfaceSize(tester, const Size(412, 915));
+      await tester.pumpWidget(
+        _wrapApp(
+          home: Scaffold(
+            body: RoomCard(
+              room: room,
+              isWindows: false,
+              onTap: () {},
+              onLongPress: () => androidLongPress++,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.longPress(find.text('Exam Prep'));
+      await tester.pumpAndSettle();
+      expect(androidLongPress, equals(1));
+    });
   });
 
   group('Windows breadcrumbs', () {
@@ -758,6 +838,71 @@ void main() {
       expect(rowRect.left, equals(220.0));
       expect(rowRect.width, equals(1000.0));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'uses refined 15px Inter typography without changing global metadata size',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+
+      for (final entry in <String, ({ThemeData theme, ShelfColors colors})>{
+        'light': (theme: AppTheme.theme, colors: ShelfColors.light),
+        'dark': (theme: AppTheme.darkTheme, colors: ShelfColors.dark),
+      }.entries) {
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ValueKey(entry.key),
+            child: _wrapApp(
+              theme: entry.value.theme,
+              home: AppScaffold(
+                title: 'Mechanics',
+                showBackButton: true,
+                isWindows: true,
+                breadcrumbs: [
+                  BreadcrumbItem(label: 'Home', onTap: () {}),
+                  const BreadcrumbItem(label: 'Mechanics'),
+                ],
+                body: const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final crumbs = find.byType(DesktopBreadcrumbs);
+        final ancestorStyle = tester
+            .widget<Text>(
+              find.descendant(of: crumbs, matching: find.text('Home')),
+            )
+            .style!;
+        final currentStyle = tester
+            .widget<Text>(
+              find.descendant(of: crumbs, matching: find.text('Mechanics')),
+            )
+            .style!;
+
+        expect(ancestorStyle.fontSize, equals(15.0), reason: entry.key);
+        expect(currentStyle.fontSize, equals(15.0), reason: entry.key);
+        expect(ancestorStyle.fontFamily, equals('Inter'), reason: entry.key);
+        expect(currentStyle.fontFamily, equals('Inter'), reason: entry.key);
+        expect(
+          ancestorStyle.color,
+          equals(entry.value.colors.textSecondary),
+          reason: entry.key,
+        );
+        expect(
+          currentStyle.color,
+          equals(entry.value.colors.textPrimary),
+          reason: entry.key,
+        );
+        expect(currentStyle.fontWeight, equals(FontWeight.w600), reason: entry.key);
+        expect(
+          AppTextStyles.instance.metadata(entry.value.colors).fontSize,
+          equals(13.0),
+          reason: '${entry.key} global metadata stays 13px',
+        );
+        expect(tester.takeException(), isNull, reason: entry.key);
+      }
     });
   });
 }

@@ -60,11 +60,11 @@ class DesktopBreadcrumbs extends StatelessWidget {
               for (int i = 0; i < items.length; i++) ...[
                 if (i > 0)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: ExcludeSemantics(
                       child: Icon(
                         Icons.chevron_right,
-                        size: 16,
+                        size: 18,
                         color: colors.textSecondary.withValues(alpha: 0.65),
                       ),
                     ),
@@ -104,7 +104,11 @@ class _BreadcrumbSegmentState extends State<_BreadcrumbSegment> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final baseStyle = context.textStyles.metadata(colors);
+    final baseStyle = context.textStyles.metadata(colors).copyWith(
+          fontSize: 15,
+          letterSpacing: 0.1,
+          height: 1.35,
+        );
 
     if (widget.isCurrent) {
       return Tooltip(

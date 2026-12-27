@@ -71,7 +71,6 @@ class RoomCard extends StatelessWidget {
         selected: selected,
         onSelect: onSelect,
         onOpen: onTap,
-        onLongPress: onLongPress,
         onSecondaryTap: onSecondaryTap,
         onSecondaryTapAt: onSecondaryTapAt,
         semanticLabel: room.name,

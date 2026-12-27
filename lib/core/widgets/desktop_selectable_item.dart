@@ -13,9 +13,11 @@ import '../theme/shelf_colors.dart';
 /// [Tactile] or Android touch interactions:
 /// - Primary press immediately previews visual selection and commits
 ///   [onSelect] on release without waiting for `kDoubleTapTimeout`.
-/// - Movement beyond [kTouchSlop], pointer cancel, or long-press cancels the
-///   pending selection cleanly.
-/// - Right-click and middle-click never trigger selection or navigation.
+/// - Movement beyond [kTouchSlop] or pointer cancel clears the pending
+///   selection cleanly.
+/// - Primary hold-press never opens action sheets or popups on Windows; only
+///   right-click triggers context-menu callbacks.
+/// - Right-click and middle-click never trigger navigation.
 /// - Double-click (standard Flutter recognizer) and `Enter` / `Numpad Enter`
 ///   ensure the item is selected and call [onOpen] exactly once.
 /// - Uses a plain [Container] (no lagged implicit color animation) so theme
@@ -26,7 +28,6 @@ class DesktopSelectableItem extends StatefulWidget {
     required this.onOpen,
     required this.child,
     this.onSelect,
-    this.onLongPress,
     this.onSecondaryTap,
     this.onSecondaryTapAt,
     this.selected = false,
@@ -41,9 +42,6 @@ class DesktopSelectableItem extends StatefulWidget {
 
   /// Called when the item is selected (single-click or opened when unselected).
   final VoidCallback? onSelect;
-
-  /// Preserved long-press action callback.
-  final VoidCallback? onLongPress;
 
   /// Preserved secondary-click (right-click) action callback.
   final VoidCallback? onSecondaryTap;
@@ -85,7 +83,6 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
   int? _activePointer;
   Offset _pointerDownPosition = Offset.zero;
   bool _pointerMovedBeyondSlop = false;
-  bool _suppressUpSelect = false;
 
   late final FocusNode _focusNode;
 
@@ -131,7 +128,6 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
   void _resetPointerTracking() {
     _activePointer = null;
     _pointerMovedBeyondSlop = false;
-    _suppressUpSelect = false;
     _setPressedPreview(false);
   }
 
@@ -152,7 +148,6 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
     _activePointer = event.pointer;
     _pointerDownPosition = event.position;
     _pointerMovedBeyondSlop = false;
-    _suppressUpSelect = false;
     _setPressedPreview(true);
   }
 
@@ -171,17 +166,11 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
 
   void _handlePointerUp(PointerUpEvent event) {
     if (event.pointer != _activePointer) return;
-    final bool shouldSelect = !_pointerMovedBeyondSlop && !_suppressUpSelect;
+    final bool shouldSelect = !_pointerMovedBeyondSlop;
     _resetPointerTracking();
     if (shouldSelect) {
       _selectAndFocus();
     }
-  }
-
-  void _handleLongPress() {
-    _suppressUpSelect = true;
-    _setPressedPreview(false);
-    widget.onLongPress?.call();
   }
 
   void _handleOpen() {
@@ -255,7 +244,6 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
       selected: visuallySelected,
       button: true,
       onTap: _handleOpen,
-      onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
         focusNode: _focusNode,
         onFocusChange: _handleFocusChange,
@@ -288,8 +276,6 @@ class _DesktopSelectableItemState extends State<DesktopSelectableItem> {
               // Actual selection runs immediately via Listener above.
               onTap: () {},
               onDoubleTap: _handleOpen,
-              onLongPress:
-                  widget.onLongPress == null ? null : _handleLongPress,
               onSecondaryTapUp: (widget.onSecondaryTapAt != null ||
                       widget.onSecondaryTap != null)
                   ? _handleSecondaryTapUp

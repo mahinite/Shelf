@@ -27,7 +27,6 @@ class _SelectableListHarness extends StatefulWidget {
     required this.onOpened,
     this.onSelected,
     this.onSecondary,
-    this.onLongPressed,
     this.onFabTap,
     this.enableClearArea = false,
   });
@@ -36,7 +35,6 @@ class _SelectableListHarness extends StatefulWidget {
   final ValueChanged<String> onOpened;
   final ValueChanged<String>? onSelected;
   final ValueChanged<String>? onSecondary;
-  final ValueChanged<String>? onLongPressed;
   final VoidCallback? onFabTap;
   final bool enableClearArea;
 
@@ -86,9 +84,6 @@ class _SelectableListHarnessState extends State<_SelectableListHarness> {
             onSecondaryTap: widget.onSecondary == null
                 ? null
                 : () => widget.onSecondary!(item.id),
-            onLongPress: widget.onLongPressed == null
-                ? null
-                : () => widget.onLongPressed!(item.id),
             child: Text(item.name),
           ),
       ],
@@ -646,11 +641,11 @@ void main() {
       expect(key.currentState!.selectedId, isNull);
     });
 
-    testWidgets('right-click selects and fires callback; long-press does not open',
+    testWidgets(
+        'right-click selects and fires callback; primary hold-click does not open actions',
         (tester) async {
       final opened = <String>[];
       final secondary = <String>[];
-      final longPressed = <String>[];
       final key = GlobalKey<_SelectableListHarnessState>();
 
       await tester.pumpWidget(
@@ -660,29 +655,40 @@ void main() {
             items: const [_TestItem('r1', 'Chemistry')],
             onOpened: opened.add,
             onSecondary: secondary.add,
-            onLongPressed: longPressed.add,
           ),
         ),
       );
       await tester.pump();
 
-      final mouse = await tester.createGesture(
+      final center = tester.getCenter(find.text('Chemistry'));
+
+      // Holding primary mouse button does not trigger secondary actions or open.
+      final holdMouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        buttons: kPrimaryMouseButton,
+      );
+      await holdMouse.down(center);
+      await tester.pump(const Duration(milliseconds: 650));
+      await holdMouse.up();
+      await holdMouse.removePointer();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(secondary, isEmpty);
+      expect(opened, isEmpty);
+      expect(key.currentState!.selectedId, equals('r1'));
+
+      // W2.3: right-click selects the targeted item immediately without opening.
+      final rightMouse = await tester.createGesture(
         kind: PointerDeviceKind.mouse,
         buttons: kSecondaryMouseButton,
       );
-      await mouse.down(tester.getCenter(find.text('Chemistry')));
-      await mouse.up();
+      await rightMouse.down(center);
+      await rightMouse.up();
+      await rightMouse.removePointer();
       await tester.pump();
 
-      // W2.3: right-click selects the targeted item immediately without opening.
       expect(secondary, equals(['r1']));
       expect(key.currentState!.selectedId, equals('r1'));
-      expect(opened, isEmpty);
-
-      await tester.longPress(find.text('Chemistry'));
-      await tester.pump();
-
-      expect(longPressed, equals(['r1']));
       expect(opened, isEmpty);
     });
   });

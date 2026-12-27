@@ -67,7 +67,6 @@ class SubjectListItem extends StatelessWidget {
         selected: selected,
         onSelect: onSelect,
         onOpen: onTap,
-        onLongPress: onLongPress,
         onSecondaryTap: onSecondaryTap,
         onSecondaryTapAt: onSecondaryTapAt,
         semanticLabel: subject.name,

@@ -431,10 +431,6 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                 selected: _selectedChapterId == chapter.id,
                                 onSelect: () => _selectChapter(chapter.id),
                                 onOpen: openChapter,
-                                onLongPress: () {
-                                  HapticService.instance.longPress();
-                                  _showChapterActions(chapter);
-                                },
                                 onSecondaryTap: () => _showChapterActions(chapter),
                                 onSecondaryTapAt: (pos) => _showChapterActions(
                                   chapter,
