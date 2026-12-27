@@ -15,6 +15,7 @@ import 'core/services/haptic_service.dart';
 import 'core/services/theme_notifier.dart';
 import 'core/services/update_service.dart';
 import 'core/platform/platform_support.dart';
+import 'core/widgets/desktop_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -208,6 +209,9 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_session != null) {
+      if (PlatformSupport.isWindows) {
+        return DesktopShell(key: ValueKey(_session!.user.id));
+      }
       return const HomeScreen();
     }
     return const LoginScreen();

@@ -6,6 +6,7 @@ import '../../documents/models/document.dart';
 import '../../documents/services/document_download_service.dart';
 import '../../../core/navigation/shelf_page_route.dart';
 import '../../../core/platform/platform_support.dart';
+import '../../../core/tabs/desktop_tab_scope.dart';
 import '../../../core/services/cache_service.dart';
 import '../../../core/services/haptic_service.dart';
 import '../../../core/services/document_cache_manager.dart';
@@ -331,6 +332,16 @@ class _ChapterScreenState extends State<ChapterScreen> {
     Document document,
   ) async {
     HapticService.instance.open();
+    final tabController =
+        PlatformSupport.isWindows ? DesktopTabScope.maybeOf(context) : null;
+    if (tabController != null) {
+      tabController.openPdf(
+        document,
+        roomCreatedBy: widget.roomCreatedBy,
+      );
+      return;
+    }
+
     await Navigator.of(context).push(
       buildShelfPageRoute(
         builder: (_) => DocumentScreen(document: document, roomCreatedBy: widget.roomCreatedBy),

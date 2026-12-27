@@ -14,7 +14,14 @@ import '../../../core/network/worker_client.dart';
 import '../../../core/platform/platform_support.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({
+    super.key,
+    this.embeddedInTab = false,
+  });
+
+  /// When hosted as the root of the Windows Settings tab, hides the root back
+  /// button while keeping back navigation on nested routes like Crash Logs.
+  final bool embeddedInTab;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -48,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return AppScaffold(
       title: 'Settings',
-      showBackButton: true,
+      showBackButton: !widget.embeddedInTab,
       showSettingsAction: false,
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.containerMargin),
@@ -161,7 +168,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ElevatedButton(
                 onPressed: () async {
                   await Supabase.instance.client.auth.signOut();
-                  if (context.mounted) {
+                  if (context.mounted && Navigator.of(context).canPop()) {
                     Navigator.of(context).pop();
                   }
                 },
@@ -353,7 +360,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             await WorkerClient.instance.deleteAccount();
                             await Supabase.instance.client.auth.signOut();
                             if (!context.mounted) return;
-                            Navigator.of(context).pop();
+                            if (Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop();
+                            }
                             // Navigate to login screen (AuthGate will handle it)
                           } catch (e) {
                             if (!context.mounted) return;

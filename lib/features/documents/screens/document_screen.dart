@@ -30,10 +30,15 @@ class DocumentScreen extends StatefulWidget {
     super.key,
     required this.document,
     required this.roomCreatedBy,
+    this.embeddedInTab = false,
   });
 
   final Document document;
   final String roomCreatedBy;
+
+  /// When hosted inside `DesktopShell`, hides redundant back and Settings
+  /// actions while keeping reader title, download, and print controls intact.
+  final bool embeddedInTab;
 
   @override
   State<DocumentScreen> createState() => _DocumentScreenState();
@@ -231,7 +236,8 @@ class _DocumentScreenState extends State<DocumentScreen> {
 
     return AppScaffold(
       title: _document.title,
-      showBackButton: true,
+      showBackButton: !widget.embeddedInTab,
+      showSettingsAction: !widget.embeddedInTab,
       actions: _buildDesktopActions(),
       body: child,
     );

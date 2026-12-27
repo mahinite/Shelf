@@ -9,6 +9,7 @@ import 'bottom_action_bar.dart';
 import 'desktop_breadcrumbs.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/documents/screens/scan_config_screen.dart';
+import '../tabs/desktop_tab_scope.dart';
 import '../../core/platform/platform_support.dart';
 import '../../core/platform/scanner.dart';
 
@@ -144,8 +145,16 @@ Future<void> _handleScanTap(BuildContext context) async {
     final bool useAndroidBackButton =
         canDismiss && !windows && PlatformSupport.isAndroid;
 
-    final VoidCallback openSettings =
-        onSettingsTap ?? () => _goToSettings(context);
+    final VoidCallback openSettings = onSettingsTap ??
+        () {
+          final tabController =
+              windows ? DesktopTabScope.maybeOf(context) : null;
+          if (tabController != null) {
+            tabController.openSettings();
+          } else {
+            _goToSettings(context);
+          }
+        };
 
     final List<Widget>? resolvedActions = windows && showSettingsAction
         ? [
