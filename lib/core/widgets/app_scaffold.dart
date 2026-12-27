@@ -125,16 +125,15 @@ Future<void> _handleScanTap(BuildContext context) async {
     Widget child = NotebookBackground(child: content);
 
     if (enableBackShortcuts) {
-      child = Focus(
-        autofocus: false,
-        canRequestFocus: false,
-        descendantsAreFocusable: true,
-        descendantsAreTraversable: true,
-        child: CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.escape): () => _handleBack(context),
-            const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () => _handleBack(context),
-          },
+      child = CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              _handleBack(context),
+          const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () =>
+              _handleBack(context),
+        },
+        child: FocusScope(
+          autofocus: true,
           child: child,
         ),
       );

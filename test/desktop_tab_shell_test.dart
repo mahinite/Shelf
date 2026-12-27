@@ -8,6 +8,7 @@ import 'package:shelf/core/tabs/desktop_tab_scope.dart';
 import 'package:shelf/core/theme/app_text_styles.dart';
 import 'package:shelf/core/theme/app_theme.dart';
 import 'package:shelf/core/widgets/app_scaffold.dart';
+import 'package:shelf/core/widgets/desktop_selectable_item.dart';
 import 'package:shelf/core/widgets/desktop_shell.dart';
 import 'package:shelf/core/widgets/desktop_tab_strip.dart';
 import 'package:shelf/features/documents/models/document.dart';
@@ -1303,6 +1304,366 @@ void main() {
       expect(exitCalls, equals(0));
       expect(find.byType(DesktopTabStrip), findsNothing);
       expect(find.text('Android Home'), findsOneWidget);
+    });
+  });
+
+  group('AppScaffold Escape & Alt+Left focus regression tests', () {
+    Future<void> sendAltLeft(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> sendEscape(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+
+    Widget buildSelectableScreen({
+      required String title,
+      required bool showBackButton,
+      required String itemLabel,
+      WidgetBuilder? onOpenNext,
+      String? emptySpaceKey,
+    }) {
+      bool selected = false;
+      return StatefulBuilder(
+        builder: (context, setState) => AppScaffold(
+          title: title,
+          showBackButton: showBackButton,
+          isWindows: true,
+          body: DesktopClearSelectionArea(
+            isWindows: true,
+            onClear: () => setState(() => selected = false),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DesktopSelectableItem(
+                  isWindows: true,
+                  isCard: true,
+                  selected: selected,
+                  semanticLabel: itemLabel,
+                  onSelect: () => setState(() => selected = true),
+                  onOpen: () {
+                    if (onOpenNext != null) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: onOpenNext),
+                      );
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(itemLabel),
+                  ),
+                ),
+                Expanded(
+                  child: SizedBox(
+                    key: ValueKey(emptySpaceKey ?? 'empty-$title'),
+                    width: double.infinity,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets(
+        'Escape works with an item selected and both Escape and Alt+Left work after clicking empty space',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (homeContext) => AppScaffold(
+              title: 'Home',
+              isWindows: true,
+              body: ElevatedButton(
+                onPressed: () => Navigator.of(homeContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => buildSelectableScreen(
+                      title: 'Room',
+                      showBackButton: true,
+                      itemLabel: 'Physics Room Item',
+                    ),
+                  ),
+                ),
+                child: const Text('Open Room'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Escape with an item selected pops back to Home.
+      await tester.tap(find.text('Open Room'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Physics Room Item'));
+      await tester.pump();
+      await sendEscape(tester);
+      expect(find.text('Open Room'), findsOneWidget);
+
+      // 2. Select item -> click genuinely empty space -> Escape still pops Home.
+      await tester.tap(find.text('Open Room'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Physics Room Item'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('empty-Room')));
+      await tester.pump();
+      await sendEscape(tester);
+      expect(find.text('Open Room'), findsOneWidget);
+
+      // 3. Repeat with Alt+Left after clicking empty space.
+      await tester.tap(find.text('Open Room'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Physics Room Item'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('empty-Room')));
+      await tester.pump();
+      await sendAltLeft(tester);
+      expect(find.text('Open Room'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Escape does not affect background Home route when PDF tab is active, and works after returning to Home',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final doc = _makeDoc('d1', 'Notes.pdf');
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (homeContext) => AppScaffold(
+              title: 'Home',
+              isWindows: true,
+              body: ElevatedButton(
+                onPressed: () => Navigator.of(homeContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => buildSelectableScreen(
+                      title: 'Room',
+                      showBackButton: true,
+                      itemLabel: 'Room Item',
+                    ),
+                  ),
+                ),
+                child: const Text('Open Room'),
+              ),
+            ),
+            pdfBuilder: (_, tab) => AppScaffold(
+              title: tab.title,
+              showBackButton: false,
+              showSettingsAction: false,
+              isWindows: true,
+              body: Text('Reader:${tab.id}'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Room'));
+      await tester.pumpAndSettle();
+      expect(find.text('Room Item'), findsOneWidget);
+
+      final pdfTab = controller.openPdf(doc);
+      await tester.pumpAndSettle();
+      expect(find.text('Reader:${pdfTab.id}'), findsOneWidget);
+
+      // Escape on active PDF tab does not close it or pop Home in background.
+      await sendEscape(tester);
+      expect(controller.activeTabId, equals(pdfTab.id));
+      expect(controller.count, equals(2));
+
+      // Switch back to Home: Room is still mounted. Click empty space -> Escape pops.
+      await tester.tap(
+        find.byKey(const ValueKey('tab-chip-${DesktopTabController.homeTabId}')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Room Item'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('empty-Room')));
+      await tester.pump();
+      await sendEscape(tester);
+      expect(find.text('Open Room'), findsOneWidget);
+    });
+
+    testWidgets('Escape dismisses open context menu or dialog without popping Room',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (homeContext) => AppScaffold(
+              title: 'Home',
+              isWindows: true,
+              body: ElevatedButton(
+                onPressed: () => Navigator.of(homeContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (roomContext) => AppScaffold(
+                      title: 'Room',
+                      showBackButton: true,
+                      isWindows: true,
+                      body: Column(
+                        children: [
+                          ElevatedButton(
+                            onPressed: () => showMenu<String>(
+                              context: roomContext,
+                              position: const RelativeRect.fromLTRB(
+                                100,
+                                100,
+                                200,
+                                200,
+                              ),
+                              items: const [
+                                PopupMenuItem<String>(
+                                  value: 'rename',
+                                  child: Text('Rename Menu Item'),
+                                ),
+                              ],
+                            ),
+                            child: const Text('Open Context Menu'),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => showDialog<void>(
+                              context: roomContext,
+                              builder: (_) => const AlertDialog(
+                                title: Text('Edit Room Dialog'),
+                                content: TextField(autofocus: true),
+                              ),
+                            ),
+                            child: const Text('Open Rename Dialog'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text('Open Room'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Room'));
+      await tester.pumpAndSettle();
+
+      // Context menu open -> Escape dismisses only menu.
+      await tester.tap(find.text('Open Context Menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rename Menu Item'), findsOneWidget);
+      await sendEscape(tester);
+      expect(find.text('Rename Menu Item'), findsNothing);
+      expect(find.text('Open Context Menu'), findsOneWidget);
+
+      // Dialog with focused TextField open -> Escape dismisses only dialog.
+      await tester.tap(find.text('Open Rename Dialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Room Dialog'), findsOneWidget);
+      await sendEscape(tester);
+      expect(find.text('Edit Room Dialog'), findsNothing);
+      expect(find.text('Open Rename Dialog'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Escape steps back cleanly through nested library navigation with no selection and stops at Home',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (homeContext) => AppScaffold(
+              title: 'Home',
+              isWindows: true,
+              body: ElevatedButton(
+                onPressed: () => Navigator.of(homeContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (roomContext) => AppScaffold(
+                      title: 'Room',
+                      showBackButton: true,
+                      isWindows: true,
+                      body: ElevatedButton(
+                        onPressed: () => Navigator.of(roomContext).push(
+                          MaterialPageRoute<void>(
+                            builder: (subjectContext) => AppScaffold(
+                              title: 'Subject',
+                              showBackButton: true,
+                              isWindows: true,
+                              body: ElevatedButton(
+                                onPressed: () => Navigator.of(subjectContext).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const AppScaffold(
+                                      title: 'Chapter',
+                                      showBackButton: true,
+                                      isWindows: true,
+                                      body: Text('Inside Chapter'),
+                                    ),
+                                  ),
+                                ),
+                                child: const Text('Open Chapter'),
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: const Text('Open Subject'),
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text('Open Room'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Room'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Subject'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Chapter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Inside Chapter'), findsOneWidget);
+
+      await sendEscape(tester);
+      expect(find.text('Open Chapter'), findsOneWidget);
+
+      await sendEscape(tester);
+      expect(find.text('Open Subject'), findsOneWidget);
+
+      await sendEscape(tester);
+      expect(find.text('Open Room'), findsOneWidget);
+
+      // Extra Escape on Home does not crash or open exit confirmation.
+      await sendEscape(tester);
+      expect(find.text('Open Room'), findsOneWidget);
+      expect(find.text('Exit Shelf?'), findsNothing);
     });
   });
 }

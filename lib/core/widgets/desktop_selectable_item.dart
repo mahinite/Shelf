@@ -362,7 +362,12 @@ class DesktopClearSelectionArea extends StatelessWidget {
       behavior: HitTestBehavior.translucent,
       onTap: () {
         onClear();
-        FocusManager.instance.primaryFocus?.unfocus();
+        final scope = FocusScope.of(context);
+        if (scope.hasPrimaryFocus || scope.hasFocus) {
+          FocusManager.instance.primaryFocus?.unfocus();
+        } else {
+          scope.requestFocus();
+        }
       },
       child: child,
     );
