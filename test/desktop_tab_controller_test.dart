@@ -953,4 +953,282 @@ void main() {
       expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
     });
   });
+
+  group('W7 paired-tab split view', () {
+    test('createPair and pairWithActiveTab enforce distinct PDF tabs and adjacency',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      final a = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+      final c = controller.openPdf(_makeDoc(id: 'c', title: 'C.pdf'));
+      final settings = controller.openSettings();
+
+      // Rejects non-PDF, same-tab, or missing IDs.
+      expect(controller.createPair(a.id, a.id), isFalse);
+      expect(controller.createPair(DesktopTabController.homeTabId, a.id), isFalse);
+      expect(controller.createPair(a.id, settings.id), isFalse);
+      expect(controller.createPair(a.id, 'missing'), isFalse);
+      expect(controller.isPaired, isFalse);
+
+      // pairWithActiveTab rejects when Settings or Home is active.
+      expect(controller.pairWithActiveTab(a.id), isFalse);
+      controller.focusHomeTab();
+      expect(controller.pairWithActiveTab(a.id), isFalse);
+
+      // Pair A (left) with C (right) across B -> C moves directly after A.
+      controller.activateTab(a.id);
+      expect(controller.pairWithActiveTab(c.id), isTrue);
+      expect(controller.isPaired, isTrue);
+      expect(controller.isActiveTabInPair, isTrue);
+      expect(controller.leftTabId, equals(a.id));
+      expect(controller.rightTabId, equals(c.id));
+      expect(controller.activePane, equals(DesktopSplitPane.left));
+      expect(controller.activeTabId, equals(a.id));
+      expect(controller.splitRatio, equals(DesktopTabController.defaultSplitRatio));
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([
+          DesktopTabController.homeTabId,
+          a.id,
+          c.id,
+          b.id,
+          settings.id,
+        ]),
+      );
+    });
+
+    test('replacePaneTab swaps only one pane, keeps displaced tab open, and preserves adjacency',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+      final c = controller.openPdf(_makeDoc(id: 'c', title: 'C.pdf'));
+      final settings = controller.openSettings();
+
+      controller.createPair(a.id, b.id, activePane: DesktopSplitPane.left);
+
+      // Rejects other pane's tab, non-PDF, or missing.
+      expect(controller.replacePaneTab(DesktopSplitPane.left, b.id), isFalse);
+      expect(controller.replacePaneTab(DesktopSplitPane.left, settings.id), isFalse);
+      expect(controller.replacePaneTab(DesktopSplitPane.left, 'missing'), isFalse);
+
+      // Selecting the already-shown tab in the inactive pane focuses that pane.
+      expect(controller.replacePaneTab(DesktopSplitPane.right, b.id), isTrue);
+      expect(controller.activePane, equals(DesktopSplitPane.right));
+      expect(controller.activeTabId, equals(b.id));
+
+      // Replace left pane A with C -> C moves immediately before B; A stays open.
+      expect(controller.replacePaneTab(DesktopSplitPane.left, c.id), isTrue);
+      expect(controller.leftTabId, equals(c.id));
+      expect(controller.rightTabId, equals(b.id));
+      expect(controller.activePane, equals(DesktopSplitPane.left));
+      expect(controller.activeTabId, equals(c.id));
+      expect(controller.tabById(a.id), isNotNull);
+      expect(controller.indexOfTab(controller.rightTabId!),
+          equals(controller.indexOfTab(controller.leftTabId!) + 1));
+    });
+
+    test('focusPane, exitSplit, and setSplitRatio enforce bounds and no-op rules',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+
+      expect(controller.focusPane(DesktopSplitPane.right), isFalse);
+      expect(controller.exitSplit(), isFalse);
+
+      controller.createPair(a.id, b.id);
+      int notifications = 0;
+      controller.addListener(() => notifications++);
+
+      expect(controller.focusPane(DesktopSplitPane.left), isFalse);
+      expect(controller.focusPane(DesktopSplitPane.right), isTrue);
+      expect(controller.activePane, equals(DesktopSplitPane.right));
+      expect(controller.activeTabId, equals(b.id));
+      expect(notifications, equals(1));
+
+      expect(controller.setSplitRatio(double.nan), isFalse);
+      expect(controller.setSplitRatio(0.05), isTrue);
+      expect(controller.splitRatio, equals(DesktopTabController.minSplitRatio));
+      expect(controller.setSplitRatio(0.99), isTrue);
+      expect(controller.splitRatio, equals(DesktopTabController.maxSplitRatio));
+      expect(controller.setSplitRatio(0.75), isFalse);
+
+      // Exit split keeps both tabs open and focused pane (B) active full-width.
+      expect(controller.exitSplit(), isTrue);
+      expect(controller.isPaired, isFalse);
+      expect(controller.leftTabId, isNull);
+      expect(controller.rightTabId, isNull);
+      expect(controller.activeTabId, equals(b.id));
+      expect(controller.tabById(a.id), isNotNull);
+      expect(controller.tabById(b.id), isNotNull);
+    });
+
+    test('pdfDuplicateNumbers numbers only duplicate PDF titles left-to-right', () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final docShared = _makeDoc(id: 'shared', title: 'Notes.pdf');
+      final first = controller.openPdf(docShared);
+      final unique = controller.openPdf(_makeDoc(id: 'u', title: 'Unique.pdf'));
+      final second = controller.openPdf(docShared);
+
+      final nums = controller.pdfDuplicateNumbers();
+      expect(nums[first.id], equals(1));
+      expect(nums[second.id], equals(2));
+      expect(nums.containsKey(unique.id), isFalse);
+    });
+
+    test('openPdf, openSettings, reopenLastClosedTab, and reorderTab preserve pair adjacency',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+      final c = controller.openPdf(_makeDoc(id: 'c', title: 'C.pdf'));
+
+      // Close C so we can reopen it into the former slot near the pair.
+      controller.closeTab(c.id);
+      controller.createPair(a.id, b.id, activePane: DesktopSplitPane.left);
+
+      // Opening a new PDF while left pane is active places it after the pair.
+      final d = controller.openPdf(_makeDoc(id: 'd', title: 'D.pdf'));
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, a.id, b.id, d.id]),
+      );
+
+      // Opening Settings while left pane is active places it after the pair.
+      controller.activateTab(a.id);
+      final settings = controller.openSettings();
+      expect(
+        controller.tabs.map((t) => t.id).toList(),
+        equals([DesktopTabController.homeTabId, a.id, b.id, settings.id, d.id]),
+      );
+
+      // Reopening C does not split (A, B).
+      final reopened = controller.reopenLastClosedTab()!;
+      expect(
+        controller.indexOfTab(b.id),
+        equals(controller.indexOfTab(a.id) + 1),
+      );
+      expect(reopened.title, equals('C.pdf'));
+
+      // Dragging either paired tab moves the pair as a contiguous block.
+      // Start order: [home, A, B, settings, reopened, D].
+      final pairMoveRight = controller.reorderTab(1, 5);
+      expect(pairMoveRight, isTrue);
+      expect(
+        controller.indexOfTab(b.id),
+        equals(controller.indexOfTab(a.id) + 1),
+      );
+      expect(controller.tabs.last.id, equals(b.id));
+
+      // Dragging an unrelated tab into the pair slot snaps outside the pair.
+      final leftIdx = controller.indexOfTab(a.id);
+      final rightIdx = controller.indexOfTab(b.id);
+      expect(controller.reorderTab(1, rightIdx), isTrue);
+      expect(
+        controller.indexOfTab(b.id),
+        equals(controller.indexOfTab(a.id) + 1),
+      );
+      // Verify dragging within pair indices is a no-op.
+      final curLeft = controller.indexOfTab(a.id);
+      final curRight = controller.indexOfTab(b.id);
+      expect(leftIdx, greaterThan(0));
+      expect(controller.reorderTab(curLeft, curRight), isFalse);
+    });
+
+    test('Ctrl+Tab and Ctrl+1-9 treat the pair as one logical stop focusing last-active pane',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+      final c = controller.openPdf(_makeDoc(id: 'c', title: 'C.pdf'));
+      // Tabs: [home, a, b, c]. Pair (a, b) with right pane (b) last active.
+      controller.createPair(a.id, b.id, activePane: DesktopSplitPane.right);
+
+      // Logical stops: [home, pair(->b), c].
+      expect(controller.activateNextTab(), isTrue);
+      expect(controller.activeTabId, equals(c.id));
+      expect(controller.isPaired, isTrue);
+
+      expect(controller.activateNextTab(), isTrue);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      expect(controller.isPaired, isTrue);
+
+      // Next from Home lands on the pair focusing last-active pane (b).
+      expect(controller.activateNextTab(), isTrue);
+      expect(controller.activeTabId, equals(b.id));
+      expect(controller.activePane, equals(DesktopSplitPane.right));
+
+      // Switch to left pane (a) and leave to C -> Ctrl+Shift+Tab returns to a.
+      controller.activateTab(a.id);
+      expect(controller.activePane, equals(DesktopSplitPane.left));
+      controller.activateTab(c.id);
+      expect(controller.activatePreviousTab(), isTrue);
+      expect(controller.activeTabId, equals(a.id));
+      expect(controller.activePane, equals(DesktopSplitPane.left));
+
+      // Ctrl+1-9 treats pair as position 2 and C as position 3; 4 out of range.
+      expect(controller.activateTabAtNumber(3), isTrue);
+      expect(controller.activeTabId, equals(c.id));
+      expect(controller.activateTabAtNumber(2), isTrue);
+      expect(controller.activeTabId, equals(a.id));
+      expect(controller.activePane, equals(DesktopSplitPane.left));
+      expect(controller.activateTabAtNumber(1), isTrue);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      expect(controller.activateTabAtNumber(4), isFalse);
+
+      // Clicking the right paired chip specifically focuses right pane.
+      expect(controller.activateTab(b.id), isTrue);
+      expect(controller.activePane, equals(DesktopSplitPane.right));
+      expect(controller.activeTabId, equals(b.id));
+    });
+
+    test('closeTab and closeTabsByIds dissolve pair, promote survivor, and restoreSession clears pair',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final b = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+      final c = controller.openPdf(_makeDoc(id: 'c', title: 'C.pdf'));
+
+      controller.createPair(a.id, b.id, activePane: DesktopSplitPane.left);
+      // Closing the inactive paired tab while pair is active expands survivor (A).
+      expect(controller.closeTab(b.id), isTrue);
+      expect(controller.isPaired, isFalse);
+      expect(controller.activeTabId, equals(a.id));
+      expect(controller.closedHistoryCount, equals(1));
+
+      // Re-pair (A, C), switch to Home, then close A -> pair dissolves and Home stays active.
+      controller.createPair(a.id, c.id, activePane: DesktopSplitPane.left);
+      controller.focusHomeTab();
+      expect(controller.closeTab(a.id), isTrue);
+      expect(controller.isPaired, isFalse);
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
+      expect(controller.tabById(c.id), isNotNull);
+
+      // closeTabsByIds removing one paired tab while pair is active promotes survivor.
+      final d = controller.openPdf(_makeDoc(id: 'd', title: 'D.pdf'));
+      controller.createPair(c.id, d.id, activePane: DesktopSplitPane.left);
+      expect(controller.closeTabsByIds({d.id}), equals(1));
+      expect(controller.isPaired, isFalse);
+      expect(controller.activeTabId, equals(c.id));
+
+      // restoreSession clears ephemeral pair state.
+      final e = controller.openPdf(_makeDoc(id: 'e', title: 'E.pdf'));
+      controller.createPair(c.id, e.id);
+      controller.restoreSession(
+        tabs: const [SavedDesktopTab.home()],
+      );
+      expect(controller.isPaired, isFalse);
+      expect(controller.leftTabId, isNull);
+      expect(controller.rightTabId, isNull);
+    });
+  });
 }

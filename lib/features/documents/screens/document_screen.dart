@@ -54,6 +54,12 @@ class DocumentScreen extends StatefulWidget {
     this.registerSnapshotProvider,
     this.unregisterSnapshotProvider,
     this.onDocumentUpdated,
+    this.isActivePane = true,
+    this.manageAutofocus = true,
+    this.onPaneFocused,
+    this.splitHeader,
+    this.splitToolbarAction,
+    this.showDisabledSplitInOverflow = false,
   });
 
   final Document document;
@@ -89,6 +95,31 @@ class DocumentScreen extends StatefulWidget {
   /// session cache keys stay current.
   final ValueChanged<Document>? onDocumentUpdated;
 
+  /// Whether this PDF tab owns keyboard shortcuts in Windows paired split view.
+  /// Defaults to `true` so single-pane and Android behavior are unchanged.
+  final bool isActivePane;
+
+  /// Passed to `PdfViewerKeyHandlerParams.autofocus` on Windows. Disabled by
+  /// `DesktopShell` when paired panes are visible so viewers never fight for
+  /// autofocus.
+  final bool manageAutofocus;
+
+  /// Called when `Ctrl+wheel` zooms this pane while it was inactive so focus
+  /// follows the pointer before anchoring zoom at the cursor.
+  final VoidCallback? onPaneFocused;
+
+  /// Optional slim pane header rendered directly above [DesktopPdfToolbar]
+  /// while this tab is shown in Windows paired split view.
+  final Widget? splitHeader;
+
+  /// Optional Split view entry action passed to [DesktopPdfToolbar] while in
+  /// single-pane Windows view.
+  final Widget? splitToolbarAction;
+
+  /// When `true` and toolbar actions collapse into overflow, shows a disabled
+  /// Split view hint explaining that widening the window enables split view.
+  final bool showDisabledSplitInOverflow;
+
   @override
   State<DocumentScreen> createState() => _DocumentScreenState();
 }
@@ -122,6 +153,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
   // PdfViewerParams.operator == while letting Dart infer pdfrx typedefs.
   PdfViewerParams? _cachedDesktopParams;
   Color? _cachedDesktopBgColor;
+  bool? _cachedDesktopAutofocus;
   PdfViewerParams? _cachedAndroidParams;
 
   // Reading state & restoration guards.
@@ -217,6 +249,13 @@ class _DocumentScreenState extends State<DocumentScreen> {
         oldWidget.document.updatedAt != widget.document.updatedAt) {
       _document = widget.document;
       _loadDocument(forceRefresh: true);
+    }
+    if (_useDesktopToolbar && !oldWidget.isActivePane && widget.isActivePane) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.isActivePane || !_pdfController.isReady) return;
+        if (_isDialogOrPopupOpen() || _isTextInputFocused()) return;
+        _pdfController.requestFocus();
+      });
     }
   }
 
@@ -523,12 +562,16 @@ class _DocumentScreenState extends State<DocumentScreen> {
   }
 
   void _handleDownloadShortcut() {
-    if (_isDialogOrPopupOpen() || _isTextInputFocused()) return;
+    if (!widget.isActivePane || _isDialogOrPopupOpen() || _isTextInputFocused()) {
+      return;
+    }
     _download();
   }
 
   void _handlePrintShortcut() {
-    if (_isDialogOrPopupOpen() || _isTextInputFocused()) return;
+    if (!widget.isActivePane || _isDialogOrPopupOpen() || _isTextInputFocused()) {
+      return;
+    }
     _print();
   }
 
@@ -669,7 +712,9 @@ class _DocumentScreenState extends State<DocumentScreen> {
 
   PdfViewerParams _ensureDesktopParams(Color backgroundColor) {
     final existing = _cachedDesktopParams;
-    if (existing != null && _cachedDesktopBgColor == backgroundColor) {
+    if (existing != null &&
+        _cachedDesktopBgColor == backgroundColor &&
+        _cachedDesktopAutofocus == widget.manageAutofocus) {
       return existing;
     }
     final created = PdfViewerParams(
@@ -716,7 +761,8 @@ class _DocumentScreenState extends State<DocumentScreen> {
         }
       },
       onKey: _onDesktopKey,
-      keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
+      keyHandlerParams:
+          PdfViewerKeyHandlerParams(autofocus: widget.manageAutofocus),
       zoomStepsDelegateProvider: const _TwoStopZoomStepsProvider(),
       // Disable pdfrx's built-in Ctrl+wheel step zoom so our cursor-anchored
       // continuous [0.25, 5.00] handler owns it without double-zooming.
@@ -726,6 +772,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
     );
     _cachedDesktopParams = created;
     _cachedDesktopBgColor = backgroundColor;
+    _cachedDesktopAutofocus = widget.manageAutofocus;
     return created;
   }
 
@@ -778,7 +825,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
     LogicalKeyboardKey key,
     bool isRealKeyPress,
   ) {
-    if (_isDialogOrPopupOpen() || _isTextInputFocused()) {
+    if (!widget.isActivePane || _isDialogOrPopupOpen() || _isTextInputFocused()) {
       return false;
     }
 
@@ -1201,6 +1248,12 @@ class _DocumentScreenState extends State<DocumentScreen> {
     if (_isDialogOrPopupOpen()) return;
     if (event.scrollDelta.dy == 0) return;
 
+    // Focus the pane under the cursor before zooming so Ctrl+wheel always
+    // targets and activates the hovered pane.
+    if (!widget.isActivePane) {
+      widget.onPaneFocused?.call();
+    }
+
     _cancelRestoreOnUserGesture();
     final controller = _pdfController;
     final currentZoom = controller.currentZoom;
@@ -1373,6 +1426,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              widget.splitHeader ?? const SizedBox.shrink(),
               DesktopPdfToolbar(
                 pageStateListenable: _pageInfoNotifier,
                 zoomStateListenable: _zoomInfoNotifier,
@@ -1386,6 +1440,8 @@ class _DocumentScreenState extends State<DocumentScreen> {
                 onRotateClockwise: _onRotateClockwise,
                 onPrint: _print,
                 onDownload: _download,
+                splitAction: widget.splitToolbarAction,
+                showDisabledSplitInOverflow: widget.showDisabledSplitInOverflow,
               ),
               Expanded(
                 child: Stack(

@@ -9,6 +9,12 @@ FlutterWindow::FlutterWindow(const flutter::DartProject& project)
 
 FlutterWindow::~FlutterWindow() {}
 
+UINT FlutterWindow::GetSingleInstanceActivateMessage() {
+  static const UINT message =
+      ::RegisterWindowMessageW(kSingleInstanceActivateMessageName);
+  return message;
+}
+
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
     return false;
@@ -36,10 +42,20 @@ bool FlutterWindow::OnCreate() {
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
 
+  activate_message_ = GetSingleInstanceActivateMessage();
+  if (HWND hwnd = GetHandle()) {
+    ::SetPropW(hwnd, kSingleInstancePropName,
+               reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(1)));
+  }
+
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
+  if (HWND hwnd = GetHandle()) {
+    ::RemovePropW(hwnd, kSingleInstancePropName);
+  }
+
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -51,6 +67,18 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (activate_message_ != 0 && message == activate_message_) {
+    if (::IsIconic(hwnd)) {
+      ::ShowWindow(hwnd, SW_RESTORE);
+    }
+    // Only focus once visible so a second launch during cold startup never
+    // forces an unpainted hidden window onto the screen early.
+    if (::IsWindowVisible(hwnd)) {
+      ::SetForegroundWindow(hwnd);
+    }
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
@@ -62,6 +90,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_DESTROY:
+      ::RemovePropW(hwnd, kSingleInstancePropName);
+      break;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;

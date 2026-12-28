@@ -9,6 +9,12 @@ enum DesktopTabKind {
   settings,
 }
 
+/// Identifies a side inside the Windows paired-tab split view.
+enum DesktopSplitPane {
+  left,
+  right,
+}
+
 /// Desired automatic zoom/fit behavior for a PDF tab.
 ///
 /// New PDF tabs default to [fitPage] per the recorded W5 reader preference;

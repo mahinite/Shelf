@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -22,8 +23,8 @@ const Duration _kInitialShowDuration = Duration(seconds: 2);
 const Duration _kHideDelay = Duration(milliseconds: 1500);
 /// Fade animation duration.
 const Duration _kFadeDuration = Duration(milliseconds: 200);
-/// Logging toggle for this iteration.
-const bool _kLogFastScroll = true;
+/// Logging toggle for this iteration (debug builds only).
+const bool _kLogFastScroll = kDebugMode;
 
 /// A Drive-style fast-scroll handle with a page indicator pill.
 ///

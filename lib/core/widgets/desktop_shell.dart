@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../features/documents/models/document.dart';
 import '../../features/documents/screens/document_screen.dart';
+import '../../features/documents/widgets/desktop_split_pane_header.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../platform/platform_support.dart';
@@ -14,8 +15,20 @@ import '../tabs/desktop_session_store.dart';
 import '../tabs/desktop_tab.dart';
 import '../tabs/desktop_tab_controller.dart';
 import '../tabs/desktop_tab_scope.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
 import '../theme/shelf_colors.dart';
 import 'desktop_tab_strip.dart';
+
+/// Minimum total content width required to render two paired PDF panes side by
+/// side without crowding either `420px` W5 toolbar.
+const double kMinSplitWindowWidth = 860.0;
+
+/// Minimum width guaranteed to each visible pane while dragging the divider.
+const double kMinSplitPaneWidth = 420.0;
+
+/// Hit-target width of the vertical draggable divider between paired panes.
+const double kSplitDividerWidth = 8.0;
 
 /// Authenticated Windows desktop shell hosting the persistent tab strip,
 /// Windows-only tab keyboard shortcuts, and retained content for Home, PDF
@@ -342,6 +355,10 @@ class _DesktopShellState extends State<DesktopShell> {
     if (key == LogicalKeyboardKey.keyW && !shift) {
       if (_controller.activeTab.isHome) {
         _promptExitApp();
+      } else if (_controller.isActiveTabInPair) {
+        // Confirmed W7 rule: first Ctrl+W in paired view exits split and keeps
+        // both PDF tabs open with the focused pane active full-width.
+        _controller.exitSplit();
       } else {
         _controller.closeTab(_controller.activeTabId);
       }
@@ -416,7 +433,119 @@ class _DesktopShellState extends State<DesktopShell> {
     }
   }
 
-  Widget _buildTabContent(BuildContext context, DesktopTab tab) {
+  String _displayTitleForTab(DesktopTab tab, Map<String, int> duplicates) {
+    final dup = duplicates[tab.id];
+    return dup != null ? '${tab.title} #$dup' : tab.title;
+  }
+
+  Widget _buildSinglePaneSplitAction({
+    required BuildContext context,
+    required DesktopTab tab,
+    required List<DesktopTab> openPdfTabs,
+    required Map<String, int> duplicateNumbers,
+    required bool canStartSplit,
+  }) {
+    final c = context.colors;
+    final style = context.textStyles.metadata(c).copyWith(color: c.textPrimary);
+    final candidates = openPdfTabs
+        .where((candidate) => candidate.id != tab.id)
+        .toList(growable: false);
+    final hasCandidates = candidates.isNotEmpty;
+    final enabled = canStartSplit && hasCandidates;
+    final tooltip = !canStartSplit
+        ? 'Widen window to 860px to use split view'
+        : (!hasCandidates
+            ? 'Open another PDF tab to use split view'
+            : 'Split view');
+
+    if (!enabled) {
+      return Tooltip(
+        message: tooltip,
+        waitDuration: const Duration(milliseconds: 450),
+        child: Semantics(
+          button: true,
+          enabled: false,
+          label: tooltip,
+          excludeSemantics: true,
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: Icon(
+              Icons.vertical_split_outlined,
+              size: 18,
+              color: c.textPrimary.withValues(alpha: 0.35),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: PopupMenuButton<String>(
+        key: ValueKey('pdf-toolbar-split-${tab.id}'),
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        position: PopupMenuPosition.under,
+        color: c.surface,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(color: c.border, width: 1),
+        ),
+        icon: Icon(Icons.vertical_split_outlined, color: c.textPrimary),
+        onSelected: (otherTabId) => _controller.pairWithActiveTab(otherTabId),
+        itemBuilder: (context) => [
+          for (final candidate in candidates)
+            PopupMenuItem<String>(
+              key: ValueKey('pdf-split-option-${candidate.id}'),
+              value: candidate.id,
+              height: 36,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.picture_as_pdf_outlined,
+                    size: 16,
+                    color: c.textPrimary,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Text(
+                      _displayTitleForTab(candidate, duplicateNumbers),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    'p. ${candidate.pdfState?.page ?? 1}',
+                    style: style.copyWith(
+                      fontSize: 11.5,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabContent(
+    BuildContext context,
+    DesktopTab tab, {
+    required bool isActivePane,
+    required bool manageAutofocus,
+    required VoidCallback? onPaneFocused,
+    required Widget? splitHeader,
+    required Widget? splitToolbarAction,
+    required bool showDisabledSplitInOverflow,
+  }) {
     switch (tab.kind) {
       case DesktopTabKind.home:
         return Navigator(
@@ -428,7 +557,14 @@ class _DesktopShellState extends State<DesktopShell> {
         );
       case DesktopTabKind.pdf:
         if (widget.pdfBuilder != null) {
-          return widget.pdfBuilder!(context, tab);
+          final customBody = widget.pdfBuilder!(context, tab);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              splitHeader ?? const SizedBox.shrink(),
+              Expanded(child: customBody),
+            ],
+          );
         }
         return DocumentScreen(
           document: tab.document!,
@@ -436,6 +572,12 @@ class _DesktopShellState extends State<DesktopShell> {
           embeddedInTab: true,
           tabId: tab.id,
           initialPdfState: tab.pdfState,
+          isActivePane: isActivePane,
+          manageAutofocus: manageAutofocus,
+          onPaneFocused: onPaneFocused,
+          splitHeader: splitHeader,
+          splitToolbarAction: splitToolbarAction,
+          showDisabledSplitInOverflow: showDisabledSplitInOverflow,
           onPdfStateChanged: (nextState) {
             final changed = _controller.updatePdfState(
               tab.id,
@@ -464,6 +606,113 @@ class _DesktopShellState extends State<DesktopShell> {
     }
   }
 
+  Positioned _buildStackTabPane({
+    required BuildContext context,
+    required DesktopTab tab,
+    required List<DesktopTab> openPdfTabs,
+    required Map<String, int> duplicateNumbers,
+    required String activeId,
+    required String? leftId,
+    required String? rightId,
+    required bool showSideBySide,
+    required bool showNarrowCollapsed,
+    required bool canSplitWidth,
+    required double totalWidth,
+    required double totalHeight,
+    required double leftWidth,
+    required double rightLeft,
+    required double rightWidth,
+  }) {
+    final isLeft = tab.id == leftId;
+    final isRight = tab.id == rightId;
+    final isInPair = isLeft || isRight;
+    final isVisibleSideBySide = showSideBySide && isInPair;
+    final isVisibleSingle = !showSideBySide && tab.id == activeId;
+    final isVisible = isVisibleSideBySide || isVisibleSingle;
+    final isFocusedPane = isVisibleSideBySide
+        ? (isInPair && tab.id == activeId)
+        : (tab.id == activeId);
+    final DesktopSplitPane? pane = isLeft
+        ? DesktopSplitPane.left
+        : (isRight ? DesktopSplitPane.right : null);
+
+    final double paneLeft =
+        isVisibleSideBySide && isRight ? rightLeft : 0.0;
+    final double paneWidth = isVisibleSideBySide
+        ? (isLeft ? leftWidth : rightWidth)
+        : totalWidth;
+
+    final bool showHeader =
+        tab.isPdf &&
+        pane != null &&
+        (isVisibleSideBySide || (showNarrowCollapsed && tab.id == activeId));
+    final Widget? splitHeader = showHeader
+        ? DesktopSplitPaneHeader(
+            pane: pane,
+            tab: tab,
+            openPdfTabs: openPdfTabs,
+            duplicateNumbers: duplicateNumbers,
+            otherPaneTabId: isLeft ? (rightId ?? '') : (leftId ?? ''),
+            isActivePane: isFocusedPane,
+            onSelectTab: (nextTabId) =>
+                _controller.replacePaneTab(pane, nextTabId),
+            onCloseTab: () => _controller.closeTab(tab.id),
+            onExitSplit: (isRight || showNarrowCollapsed)
+                ? _controller.exitSplit
+                : null,
+            showNarrowHint: showNarrowCollapsed && tab.id == activeId,
+          )
+        : null;
+
+    final bool showSinglePaneSplit =
+        tab.isPdf && !isVisibleSideBySide && !showNarrowCollapsed;
+    final Widget? splitToolbarAction = showSinglePaneSplit
+        ? _buildSinglePaneSplitAction(
+            context: context,
+            tab: tab,
+            openPdfTabs: openPdfTabs,
+            duplicateNumbers: duplicateNumbers,
+            canStartSplit: canSplitWidth,
+          )
+        : null;
+
+    return Positioned(
+      key: ValueKey('tab-pane-${tab.id}'),
+      left: paneLeft,
+      top: 0,
+      width: paneWidth,
+      height: totalHeight,
+      child: Offstage(
+        offstage: !isVisible,
+        child: TickerMode(
+          enabled: isVisible,
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (isVisibleSideBySide && !isFocusedPane && pane != null)
+                ? (_) => _controller.focusPane(pane)
+                : null,
+            child: ExcludeFocus(
+              excluding: !isFocusedPane,
+              child: _buildTabContent(
+                context,
+                tab,
+                isActivePane: isFocusedPane,
+                manageAutofocus: !isVisibleSideBySide,
+                onPaneFocused: (isVisibleSideBySide && pane != null)
+                    ? () => _controller.focusPane(pane)
+                    : null,
+                splitHeader: splitHeader,
+                splitToolbarAction: splitToolbarAction,
+                showDisabledSplitInOverflow:
+                    showSinglePaneSplit && !canSplitWidth,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_isWindows) {
@@ -474,49 +723,155 @@ class _DesktopShellState extends State<DesktopShell> {
       controller: _controller,
       child: Material(
         color: context.colors.background,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DesktopTabStrip(
-              controller: _controller,
-              isWindows: true,
-            ),
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ListenableBuilder(
-                    listenable: _controller,
-                    builder: (context, _) {
-                      final tabs = _controller.tabs;
-                      final activeId = _controller.activeTabId;
+        child: LayoutBuilder(
+          builder: (context, rootConstraints) {
+            final bool canStartSplit =
+                rootConstraints.maxWidth >= kMinSplitWindowWidth;
 
-                      // Use Stack of directly keyed Offstage panes rather than
-                      // IndexedStack so Flutter reconciles tab elements by tab ID
-                      // when inserting beside the active tab or reordering (instead
-                      // of wrapping children in unkeyed positional slots).
-                      return Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          for (final tab in tabs)
-                            Offstage(
-                              key: ValueKey('tab-pane-${tab.id}'),
-                              offstage: tab.id != activeId,
-                              child: TickerMode(
-                                enabled: tab.id == activeId,
-                                child: IgnorePointer(
-                                  ignoring: tab.id != activeId,
-                                  child: ExcludeFocus(
-                                    excluding: tab.id != activeId,
-                                    child: _buildTabContent(context, tab),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DesktopTabStrip(
+                  controller: _controller,
+                  isWindows: true,
+                  canStartSplit: canStartSplit,
+                ),
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ListenableBuilder(
+                        listenable: _controller,
+                        builder: (context, _) {
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              final tabs = _controller.tabs;
+                              final activeId = _controller.activeTabId;
+                              final openPdfTabs = tabs
+                                  .where((t) => t.isPdf)
+                                  .toList(growable: false);
+                              final duplicateNumbers =
+                                  _controller.pdfDuplicateNumbers();
+                              final isActiveTabInPair =
+                                  _controller.isActiveTabInPair;
+                              final totalWidth = constraints.maxWidth;
+                              final totalHeight = constraints.maxHeight;
+                              final canSplitWidth =
+                                  totalWidth >= kMinSplitWindowWidth;
+                              final showSideBySide =
+                                  isActiveTabInPair && canSplitWidth;
+                              final showNarrowCollapsed =
+                                  isActiveTabInPair && !canSplitWidth;
+                              final leftId = _controller.leftTabId;
+                              final rightId = _controller.rightTabId;
+
+                              final usableWidth =
+                                  (totalWidth - kSplitDividerWidth)
+                                      .clamp(0.0, double.infinity);
+                              final minRatio = canSplitWidth && usableWidth > 0
+                                  ? (kMinSplitPaneWidth / usableWidth).clamp(
+                                      DesktopTabController.minSplitRatio,
+                                      0.5,
+                                    )
+                                  : DesktopTabController.minSplitRatio;
+                              final maxRatio = canSplitWidth
+                                  ? (1.0 - minRatio).clamp(
+                                      0.5,
+                                      DesktopTabController.maxSplitRatio,
+                                    )
+                                  : DesktopTabController.maxSplitRatio;
+                              final effectiveRatio = _controller.splitRatio
+                                  .clamp(minRatio, maxRatio);
+                              final leftWidth = showSideBySide
+                                  ? usableWidth * effectiveRatio
+                                  : totalWidth;
+                              final rightLeft = showSideBySide
+                                  ? leftWidth + kSplitDividerWidth
+                                  : 0.0;
+                              final rightWidth = showSideBySide
+                                  ? (totalWidth - rightLeft)
+                                      .clamp(0.0, totalWidth)
+                                  : totalWidth;
+
+                              // Keep every tab in the same keyed Stack with
+                              // identical Positioned -> Offstage wrapper depth
+                              // so entering/exiting split, swapping selectors,
+                              // focusing panes, or resizing never disposes or
+                              // reloads PdfViewer.
+                              return Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  for (final tab in tabs)
+                                    _buildStackTabPane(
+                                      context: context,
+                                      tab: tab,
+                                      openPdfTabs: openPdfTabs,
+                                      duplicateNumbers: duplicateNumbers,
+                                      activeId: activeId,
+                                      leftId: leftId,
+                                      rightId: rightId,
+                                      showSideBySide: showSideBySide,
+                                      showNarrowCollapsed: showNarrowCollapsed,
+                                      canSplitWidth: canSplitWidth,
+                                      totalWidth: totalWidth,
+                                      totalHeight: totalHeight,
+                                      leftWidth: leftWidth,
+                                      rightLeft: rightLeft,
+                                      rightWidth: rightWidth,
+                                    ),
+                                  if (showSideBySide)
+                                    Positioned(
+                                      key: const ValueKey('split-pane-divider'),
+                                      left: leftWidth,
+                                      top: 0,
+                                      width: kSplitDividerWidth,
+                                      height: totalHeight,
+                                      child: Semantics(
+                                        label: 'Resize split panes',
+                                        hint:
+                                            'Drag horizontally to resize panes, or double-click to reset',
+                                        child: MouseRegion(
+                                          cursor: SystemMouseCursors
+                                              .resizeLeftRight,
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onDoubleTap: () => _controller
+                                                .setSplitRatio(
+                                              DesktopTabController
+                                                  .defaultSplitRatio,
+                                            ),
+                                            onHorizontalDragUpdate: (details) {
+                                              if (usableWidth <= 0) return;
+                                              final nextRatio = (leftWidth +
+                                                      details.delta.dx) /
+                                                  usableWidth;
+                                              _controller.setSplitRatio(
+                                                nextRatio.clamp(
+                                                  minRatio,
+                                                  maxRatio,
+                                                ),
+                                              );
+                                            },
+                                            child: ColoredBox(
+                                              color: context.colors.background,
+                                              child: Center(
+                                                child: Container(
+                                                  width: 1,
+                                                  height: double.infinity,
+                                                  color: context.colors.border,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      ),
                   if (_unavailableNoticeCount != null)
                     Positioned(
                       left: 16,
@@ -620,10 +975,12 @@ class _DesktopShellState extends State<DesktopShell> {
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-          ],
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

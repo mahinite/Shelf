@@ -28,6 +28,7 @@ class DesktopTabStrip extends StatefulWidget {
     super.key,
     required this.controller,
     this.isWindows,
+    this.canStartSplit = true,
   });
 
   static const double stripHeight = 40.0;
@@ -44,6 +45,10 @@ class DesktopTabStrip extends StatefulWidget {
   /// Overrides platform detection in tests. Defaults to
   /// [PlatformSupport.isWindows].
   final bool? isWindows;
+
+  /// Whether the window is currently wide enough (`>= 860px`) to start a new
+  /// side-by-side paired split view from the tab strip context menu.
+  final bool canStartSplit;
 
   @override
   State<DesktopTabStrip> createState() => _DesktopTabStripState();
@@ -203,6 +208,99 @@ class _DesktopTabStripState extends State<DesktopTabStrip> {
     widget.controller.reorderTab(oldMovableIndex + 1, newMovableIndex + 1);
   }
 
+  Future<void> _showTabContextMenu(
+    BuildContext context,
+    DesktopTab tab,
+    Offset globalPosition,
+  ) async {
+    if (!tab.isPdf) return;
+    final controller = widget.controller;
+    final isTabPaired = controller.isTabInPair(tab.id);
+    final canPairWithActive = controller.activeTab.isPdf &&
+        controller.activeTabId != tab.id &&
+        !(isTabPaired && controller.isTabInPair(controller.activeTabId));
+
+    if (!canPairWithActive && !isTabPaired) return;
+
+    final colors = context.colors;
+    final textStyle =
+        context.textStyles.metadata(colors).copyWith(color: colors.textPrimary);
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+
+    final action = await showMenu<String>(
+      context: context,
+      color: colors.surface,
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: colors.border),
+      ),
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 0, 0),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (canPairWithActive)
+          PopupMenuItem<String>(
+            key: ValueKey('tab-context-pair-${tab.id}'),
+            value: 'pair',
+            enabled: widget.canStartSplit,
+            height: 36,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.vertical_split_outlined,
+                  size: 16,
+                  color: widget.canStartSplit
+                      ? colors.textPrimary
+                      : colors.textSecondary,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  widget.canStartSplit
+                      ? 'Pair beside active tab'
+                      : 'Pair beside active tab (widen to 860px)',
+                  style: textStyle.copyWith(
+                    color: widget.canStartSplit
+                        ? colors.textPrimary
+                        : colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (isTabPaired)
+          PopupMenuItem<String>(
+            key: ValueKey('tab-context-exit-split-${tab.id}'),
+            value: 'exit_split',
+            height: 36,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.close_fullscreen,
+                  size: 16,
+                  color: colors.textPrimary,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text('Exit split view', style: textStyle),
+              ],
+            ),
+          ),
+      ],
+    );
+
+    if (!mounted || action == null) return;
+    if (action == 'pair') {
+      controller.pairWithActiveTab(tab.id);
+    } else if (action == 'exit_split') {
+      controller.exitSplit();
+    }
+  }
+
   Widget _buildDragProxy(
     Widget child,
     int index,
@@ -271,6 +369,8 @@ class _DesktopTabStripState extends State<DesktopTabStrip> {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final tabs = widget.controller.tabs;
     final activeId = widget.controller.activeTabId;
+    final duplicateNumbers = widget.controller.pdfDuplicateNumbers();
+    final isSplitVisible = widget.controller.isActiveTabInPair;
     final homeTab = tabs.first;
     final List<DesktopTab> movableTabs =
         tabs.length > 1 ? tabs.sublist(1) : const <DesktopTab>[];
@@ -371,24 +471,42 @@ class _DesktopTabStripState extends State<DesktopTabStrip> {
                               onReorderItem: _handleReorderItem,
                               itemBuilder: (context, movableIndex) {
                                 final tab = movableTabs[movableIndex];
+                                final pairSide =
+                                    widget.controller.paneForTab(tab.id);
                                 final isActive = tab.id == activeId;
+                                final isSecondaryVisible = isSplitVisible &&
+                                    pairSide != null &&
+                                    !isActive;
                                 final isHovered =
                                     !isDragging && _hoveredTabId == tab.id;
                                 final DesktopTab? nextTab =
                                     movableIndex + 1 < movableTabs.length
                                         ? movableTabs[movableIndex + 1]
                                         : null;
+                                final bool isPairedLeftWithNext =
+                                    pairSide == DesktopSplitPane.left &&
+                                        nextTab != null &&
+                                        widget.controller.paneForTab(nextTab.id) ==
+                                            DesktopSplitPane.right;
                                 final showTrailingSeparator = nextTab != null &&
+                                    !isPairedLeftWithNext &&
                                     !isActive &&
                                     !isHovered &&
                                     nextTab.id != activeId &&
                                     _draggingTabId != nextTab.id &&
                                     (isDragging || _hoveredTabId != nextTab.id);
+                                final dup = duplicateNumbers[tab.id];
+                                final displayTitle = dup != null
+                                    ? '${tab.title} #$dup'
+                                    : tab.title;
 
                                 return _DesktopTabChip(
                                   key: ValueKey('tab-chip-${tab.id}'),
                                   tab: tab,
+                                  displayTitle: displayTitle,
                                   isActive: isActive,
+                                  isSecondaryVisible: isSecondaryVisible,
+                                  pairSide: pairSide,
                                   isHovered: isHovered,
                                   reorderIndex: movableIndex,
                                   showTrailingSeparator: showTrailingSeparator,
@@ -398,6 +516,13 @@ class _DesktopTabStripState extends State<DesktopTabStrip> {
                                       widget.controller.activateTab(tab.id),
                                   onClose: tab.isClosable
                                       ? () => widget.controller.closeTab(tab.id)
+                                      : null,
+                                  onSecondaryTapUp: tab.isPdf
+                                      ? (details) => _showTabContextMenu(
+                                            context,
+                                            tab,
+                                            details.globalPosition,
+                                          )
                                       : null,
                                 );
                               },
@@ -435,26 +560,34 @@ class _DesktopTabChip extends StatefulWidget {
   const _DesktopTabChip({
     super.key,
     required this.tab,
+    this.displayTitle,
     required this.isActive,
+    this.isSecondaryVisible = false,
+    this.pairSide,
     required this.isHovered,
     required this.showTrailingSeparator,
     required this.onHoverChanged,
     required this.onActivate,
     this.reorderIndex,
     this.onClose,
+    this.onSecondaryTapUp,
   });
 
   static const double _closeSlotWidth = 24.0;
   static const double _closeButtonSize = 22.0;
 
   final DesktopTab tab;
+  final String? displayTitle;
   final bool isActive;
+  final bool isSecondaryVisible;
+  final DesktopSplitPane? pairSide;
   final bool isHovered;
   final bool showTrailingSeparator;
   final ValueChanged<bool> onHoverChanged;
   final VoidCallback onActivate;
   final int? reorderIndex;
   final VoidCallback? onClose;
+  final GestureTapUpCallback? onSecondaryTapUp;
 
   @override
   State<_DesktopTabChip> createState() => _DesktopTabChipState();
@@ -481,44 +614,119 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
     final colors = context.colors;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final tab = widget.tab;
+    final shownTitle = widget.displayTitle ?? tab.title;
     final active = widget.isActive;
+    final secondaryVisible = widget.isSecondaryVisible;
+    final pairSide = widget.pairSide;
+    final isPaired = pairSide != null;
     final hovered = widget.isHovered;
     final showClose = widget.onClose != null &&
-        (active || hovered || _closeHovered || _focused || _closeFocused);
+        (active ||
+            secondaryVisible ||
+            hovered ||
+            _closeHovered ||
+            _focused ||
+            _closeFocused);
 
     // Plain Container prevents stale implicit color tweens on theme toggle.
     final Color background = active
         ? colors.background
-        : (hovered
-            ? colors.textPrimary.withValues(alpha: isDark ? 0.08 : 0.055)
-            : Colors.transparent);
+        : (secondaryVisible
+            ? colors.surface
+            : (isPaired
+                ? colors.accent.withValues(alpha: isDark ? 0.09 : 0.055)
+                : (hovered
+                    ? colors.textPrimary.withValues(alpha: isDark ? 0.08 : 0.055)
+                    : Colors.transparent)));
 
-    final Color foreground =
-        (active || hovered || _focused) ? colors.textPrimary : colors.textSecondary;
+    final Color foreground = (active || secondaryVisible || hovered || _focused)
+        ? colors.textPrimary
+        : colors.textSecondary;
 
-    final Border? border = active
-        ? Border(
-            top: BorderSide(color: colors.border.withValues(alpha: 0.9)),
-            left: BorderSide(color: colors.border.withValues(alpha: 0.9)),
-            right: BorderSide(color: colors.border.withValues(alpha: 0.9)),
-          )
-        : (_focused
-            ? Border(
-                top: BorderSide(color: colors.accent.withValues(alpha: 0.65)),
-                left: BorderSide(color: colors.accent.withValues(alpha: 0.65)),
-                right: BorderSide(color: colors.accent.withValues(alpha: 0.65)),
-              )
-            : null);
+    final Color groupBorderColor =
+        colors.accent.withValues(alpha: isDark ? 0.42 : 0.36);
+
+    final Border? border;
+    if (isPaired) {
+      final isLeft = pairSide == DesktopSplitPane.left;
+      final isRight = pairSide == DesktopSplitPane.right;
+      final activeTopColor =
+          active ? colors.accent : groupBorderColor;
+      border = Border(
+        top: BorderSide(
+          color: activeTopColor,
+          width: active ? 2.0 : 1.0,
+        ),
+        left: isLeft
+            ? BorderSide(color: groupBorderColor, width: 1.0)
+            : BorderSide(
+                color: colors.divider.withValues(alpha: 0.55),
+                width: 1.0,
+              ),
+        right: isRight
+            ? BorderSide(color: groupBorderColor, width: 1.0)
+            : BorderSide.none,
+      );
+    } else if (active) {
+      border = Border(
+        top: BorderSide(color: colors.border.withValues(alpha: 0.9)),
+        left: BorderSide(color: colors.border.withValues(alpha: 0.9)),
+        right: BorderSide(color: colors.border.withValues(alpha: 0.9)),
+      );
+    } else if (_focused) {
+      border = Border(
+        top: BorderSide(color: colors.accent.withValues(alpha: 0.65)),
+        left: BorderSide(color: colors.accent.withValues(alpha: 0.65)),
+        right: BorderSide(color: colors.accent.withValues(alpha: 0.65)),
+      );
+    } else {
+      border = null;
+    }
+
+    final String semanticLabel = pairSide == null
+        ? shownTitle
+        : '$shownTitle, paired, ${pairSide == DesktopSplitPane.left ? 'left' : 'right'} pane';
+
+    final Widget leadingIcon = pairSide == null
+        ? Icon(_icon, size: 15, color: foreground)
+        : Container(
+            key: ValueKey('tab-pair-badge-${tab.id}'),
+            width: 15,
+            height: 15,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active
+                  ? colors.accent.withValues(alpha: 0.14)
+                  : colors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(
+                color: active
+                    ? colors.accent
+                    : colors.border.withValues(alpha: 0.95),
+                width: 1,
+              ),
+            ),
+            child: Text(
+              pairSide == DesktopSplitPane.left ? 'L' : 'R',
+              style: context.textStyles.metadata(colors).copyWith(
+                    fontSize: 9.5,
+                    height: 1.0,
+                    fontWeight: FontWeight.w700,
+                    color: active ? colors.accent : foreground,
+                  ),
+            ),
+          );
 
     final Widget labelText = Text(
-      tab.title,
+      shownTitle,
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
       style: context.textStyles.metadata(colors).copyWith(
             fontSize: 13,
             height: 1.2,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+            fontWeight:
+                (active || secondaryVisible) ? FontWeight.w600 : FontWeight.w500,
             color: foreground,
           ),
     );
@@ -541,12 +749,13 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
       },
       child: Semantics(
         button: true,
-        selected: active,
-        label: tab.title,
+        selected: active || secondaryVisible,
+        label: semanticLabel,
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onActivate,
+          onSecondaryTapUp: widget.onSecondaryTapUp,
           child: Padding(
             padding: EdgeInsets.only(
               left: 10,
@@ -555,13 +764,15 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(_icon, size: 15, color: foreground),
+                leadingIcon,
                 const SizedBox(width: 6),
                 Expanded(
                   child: tab.isHome
                       ? labelText
                       : Tooltip(
-                          message: tab.title,
+                          message: pairSide == null
+                              ? shownTitle
+                              : '$shownTitle (${pairSide == DesktopSplitPane.left ? 'Left' : 'Right'} pane)',
                           waitDuration: const Duration(milliseconds: 450),
                           child: labelText,
                         ),
@@ -588,7 +799,7 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
       child: showClose
           ? Center(
               child: Tooltip(
-                message: 'Close ${tab.title}',
+                message: 'Close $shownTitle',
                 waitDuration: const Duration(milliseconds: 450),
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
@@ -618,7 +829,7 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
                     },
                     child: Semantics(
                       button: true,
-                      label: 'Close ${tab.title}',
+                      label: 'Close $shownTitle',
                       excludeSemantics: true,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -681,16 +892,31 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
               // strip's bottom hairline; inactive tabs sit 1px above it.
               margin: active
                   ? EdgeInsets.zero
-                  : const EdgeInsets.only(bottom: 1, left: 1, right: 1),
+                  : (isPaired
+                      ? EdgeInsets.only(
+                          bottom: secondaryVisible ? 0 : 1,
+                          left: pairSide == DesktopSplitPane.left ? 1 : 0,
+                          right: pairSide == DesktopSplitPane.right ? 1 : 0,
+                        )
+                      : const EdgeInsets.only(bottom: 1, left: 1, right: 1)),
               padding: EdgeInsets.only(
                 right: widget.onClose == null ? 0 : AppSpacing.xs,
               ),
               decoration: BoxDecoration(
                 color: background,
                 border: border,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(AppRadius.md),
-                ),
+                borderRadius: isPaired
+                    ? BorderRadius.only(
+                        topLeft: pairSide == DesktopSplitPane.left
+                            ? const Radius.circular(AppRadius.md)
+                            : Radius.zero,
+                        topRight: pairSide == DesktopSplitPane.right
+                            ? const Radius.circular(AppRadius.md)
+                            : Radius.zero,
+                      )
+                    : const BorderRadius.vertical(
+                        top: Radius.circular(AppRadius.md),
+                      ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

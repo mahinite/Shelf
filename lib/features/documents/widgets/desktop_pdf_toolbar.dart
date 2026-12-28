@@ -108,6 +108,7 @@ bool shouldShowInlinePdfActions(
 enum _PdfOverflowAction {
   print,
   download,
+  splitDisabled,
 }
 
 /// Unified single-row Windows PDF reader toolbar placed directly beneath the
@@ -131,6 +132,8 @@ class DesktopPdfToolbar extends StatefulWidget {
     required this.onDownload,
     this.controlsEnabled = true,
     this.documentActionsEnabled = true,
+    this.splitAction,
+    this.showDisabledSplitInOverflow = false,
   });
 
   final ValueListenable<PdfToolbarPageState> pageStateListenable;
@@ -147,6 +150,14 @@ class DesktopPdfToolbar extends StatefulWidget {
 
   final bool controlsEnabled;
   final bool documentActionsEnabled;
+
+  /// Optional single-pane Split view button rendered inline before Print and
+  /// Download when space allows. Omitted while already inside split view.
+  final Widget? splitAction;
+
+  /// When `true` and inline actions collapse into overflow, displays a
+  /// disabled hint explaining that widening the window enables split view.
+  final bool showDisabledSplitInOverflow;
 
   @override
   State<DesktopPdfToolbar> createState() => _DesktopPdfToolbarState();
@@ -301,9 +312,12 @@ class _DesktopPdfToolbarState extends State<DesktopPdfToolbar> {
               AppSpacing.xs +
               kDesktopPdfToolbarButtonSize;
 
+          final double splitExtraWidth = widget.splitAction != null
+              ? kDesktopPdfToolbarButtonSize + AppSpacing.xs
+              : 0.0;
           final bool showInlineActions = shouldShowInlinePdfActions(
             constraints.maxWidth,
-            estimatedCoreWidth: coreWidth,
+            estimatedCoreWidth: coreWidth + splitExtraWidth,
           );
 
           return Padding(
@@ -337,6 +351,10 @@ class _DesktopPdfToolbarState extends State<DesktopPdfToolbar> {
                 ),
                 const Spacer(),
                 if (showInlineActions) ...[
+                  if (widget.splitAction != null) ...[
+                    widget.splitAction!,
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
                   _ToolbarSeparator(color: c.divider),
                   _ToolbarIconButton(
                     key: const ValueKey('pdf-toolbar-print'),
@@ -541,9 +559,33 @@ class _DesktopPdfToolbarState extends State<DesktopPdfToolbar> {
               widget.onPrint();
             case _PdfOverflowAction.download:
               widget.onDownload();
+            case _PdfOverflowAction.splitDisabled:
+              break;
           }
         },
         itemBuilder: (context) => [
+          if (widget.showDisabledSplitInOverflow)
+            PopupMenuItem<_PdfOverflowAction>(
+              key: const ValueKey('pdf-overflow-split-disabled'),
+              value: _PdfOverflowAction.splitDisabled,
+              enabled: false,
+              height: 36,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.vertical_split_outlined,
+                    size: 16,
+                    color: c.textSecondary,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    'Split view (widen to 860px)',
+                    style: style.copyWith(color: c.textSecondary),
+                  ),
+                ],
+              ),
+            ),
           PopupMenuItem<_PdfOverflowAction>(
             key: const ValueKey('pdf-overflow-print'),
             value: _PdfOverflowAction.print,

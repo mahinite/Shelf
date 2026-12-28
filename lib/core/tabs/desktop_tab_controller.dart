@@ -47,12 +47,23 @@ class DesktopTabController extends ChangeNotifier {
   /// History is intentionally session-only and not persisted across restarts.
   static const int maxClosedHistory = 20;
 
+  /// Bounds for the ephemeral paired-tab split ratio.
+  static const double minSplitRatio = 0.25;
+  static const double maxSplitRatio = 0.75;
+  static const double defaultSplitRatio = 0.5;
+
   final List<DesktopTab> _tabs;
   final List<_ClosedTabEntry> _closedHistory = <_ClosedTabEntry>[];
   final Map<String, PdfStateSnapshotProvider> _pdfStateSnapshotProviders =
       <String, PdfStateSnapshotProvider>{};
   String _activeTabId;
   int _nextPdfTabSequence = 1;
+
+  // Ephemeral paired-tab split state (never persisted in W6 session storage).
+  String? _leftTabId;
+  String? _rightTabId;
+  DesktopSplitPane _activePane = DesktopSplitPane.left;
+  double _splitRatio = defaultSplitRatio;
 
   /// Immutable snapshot of tabs in visual order. Home is always at index `0`.
   List<DesktopTab> get tabs => List<DesktopTab>.unmodifiable(_tabs);
@@ -72,6 +83,60 @@ class DesktopTabController extends ChangeNotifier {
 
   bool get canReopenClosedTab => _closedHistory.isNotEmpty;
 
+  String? get leftTabId => _leftTabId;
+
+  String? get rightTabId => _rightTabId;
+
+  DesktopSplitPane get activePane => _activePane;
+
+  double get splitRatio => _splitRatio;
+
+  bool get isPaired => _leftTabId != null && _rightTabId != null;
+
+  /// True when a pair exists and the currently active tab belongs to it.
+  bool get isActiveTabInPair =>
+      isPaired && (_activeTabId == _leftTabId || _activeTabId == _rightTabId);
+
+  DesktopTab? get leftTab => _leftTabId == null ? null : tabById(_leftTabId!);
+
+  DesktopTab? get rightTab =>
+      _rightTabId == null ? null : tabById(_rightTabId!);
+
+  /// Returns the tab ID for the last-active pane inside the current pair, or
+  /// `null` when no pair exists.
+  String? get lastActivePairedTabId => !isPaired
+      ? null
+      : (_activePane == DesktopSplitPane.left ? _leftTabId : _rightTabId);
+
+  bool isTabInPair(String tabId) =>
+      isPaired && (tabId == _leftTabId || tabId == _rightTabId);
+
+  DesktopSplitPane? paneForTab(String tabId) {
+    if (!isPaired) return null;
+    if (tabId == _leftTabId) return DesktopSplitPane.left;
+    if (tabId == _rightTabId) return DesktopSplitPane.right;
+    return null;
+  }
+
+  /// Computes 1-based display-only duplicate numbers (`#1`, `#2`, ...) for PDF
+  /// tabs sharing the exact same title in left-to-right strip order. Unique
+  /// titles are omitted so titles and W6 storage remain unchanged.
+  Map<String, int> pdfDuplicateNumbers() {
+    final idsByTitle = <String, List<String>>{};
+    for (final tab in _tabs) {
+      if (!tab.isPdf) continue;
+      idsByTitle.putIfAbsent(tab.title, () => <String>[]).add(tab.id);
+    }
+    final result = <String, int>{};
+    for (final ids in idsByTitle.values) {
+      if (ids.length <= 1) continue;
+      for (int i = 0; i < ids.length; i++) {
+        result[ids[i]] = i + 1;
+      }
+    }
+    return result;
+  }
+
   DesktopTab? tabById(String tabId) {
     for (final tab in _tabs) {
       if (tab.id == tabId) return tab;
@@ -85,11 +150,162 @@ class DesktopTabController extends ChangeNotifier {
 
   int _insertIndexAfterActive() {
     final current = activeIndex;
-    if (current < 0) return _tabs.length;
-    return (current + 1).clamp(1, _tabs.length);
+    final raw = current < 0 ? _tabs.length : (current + 1).clamp(1, _tabs.length);
+    return _avoidPairGap(raw);
   }
 
-  /// Opens [document] in a brand-new PDF tab inserted beside the active tab.
+  int _avoidPairGap(int index) {
+    if (!isPaired) return index;
+    final leftIdx = indexOfTab(_leftTabId!);
+    final rightIdx = indexOfTab(_rightTabId!);
+    if (leftIdx > 0 && rightIdx == leftIdx + 1 && index == rightIdx) {
+      return (rightIdx + 1).clamp(1, _tabs.length);
+    }
+    return index;
+  }
+
+  void _clearPairState() {
+    _leftTabId = null;
+    _rightTabId = null;
+    _activePane = DesktopSplitPane.left;
+    _splitRatio = defaultSplitRatio;
+  }
+
+  void _moveTabAdjacent(
+    String tabIdToMove,
+    String anchorTabId, {
+    required bool afterAnchor,
+  }) {
+    final moveIdx = indexOfTab(tabIdToMove);
+    if (moveIdx <= 0) return;
+    final tab = _tabs.removeAt(moveIdx);
+    final anchorIdx = indexOfTab(anchorTabId);
+    if (anchorIdx <= 0) {
+      _tabs.insert(moveIdx.clamp(1, _tabs.length), tab);
+      return;
+    }
+    final targetIdx =
+        (afterAnchor ? anchorIdx + 1 : anchorIdx).clamp(1, _tabs.length);
+    _tabs.insert(targetIdx, tab);
+  }
+
+  /// Derives logical tab stops where any active pair counts as a single stop
+  /// resolving to its last-active pane. Never mutates [_tabs] or W6 storage.
+  List<String> _logicalTabStopIds() {
+    if (!isPaired) {
+      return <String>[for (final tab in _tabs) tab.id];
+    }
+    final pairTarget = lastActivePairedTabId!;
+    final stops = <String>[];
+    for (final tab in _tabs) {
+      if (tab.id == _leftTabId) {
+        stops.add(pairTarget);
+      } else if (tab.id == _rightTabId) {
+        continue;
+      } else {
+        stops.add(tab.id);
+      }
+    }
+    return stops;
+  }
+
+  /// Pairs two existing distinct PDF tabs side by side, placing [rightTabId]
+  /// immediately after [leftTabId] in the tab strip.
+  bool createPair(
+    String leftTabId,
+    String rightTabId, {
+    DesktopSplitPane activePane = DesktopSplitPane.left,
+  }) {
+    if (leftTabId == rightTabId) return false;
+    final left = tabById(leftTabId);
+    final right = tabById(rightTabId);
+    if (left == null || right == null || !left.isPdf || !right.isPdf) {
+      return false;
+    }
+
+    _moveTabAdjacent(rightTabId, leftTabId, afterAnchor: true);
+    _leftTabId = leftTabId;
+    _rightTabId = rightTabId;
+    _activePane = activePane;
+    _activeTabId = activePane == DesktopSplitPane.left ? leftTabId : rightTabId;
+    _splitRatio = defaultSplitRatio;
+    notifyListeners();
+    return true;
+  }
+
+  /// Pairs [otherTabId] beside the currently active PDF tab (active on the
+  /// left, [otherTabId] on the right).
+  bool pairWithActiveTab(
+    String otherTabId, {
+    DesktopSplitPane activePane = DesktopSplitPane.left,
+  }) {
+    if (!activeTab.isPdf) return false;
+    return createPair(_activeTabId, otherTabId, activePane: activePane);
+  }
+
+  /// Replaces only [pane]'s PDF inside the current pair using an already-open
+  /// PDF tab. The displaced tab remains open as an ordinary unpaired tab, and
+  /// the newly chosen tab moves immediately adjacent to its partner.
+  bool replacePaneTab(DesktopSplitPane pane, String newTabId) {
+    if (!isPaired) return false;
+    final candidate = tabById(newTabId);
+    if (candidate == null || !candidate.isPdf) return false;
+
+    final otherId = pane == DesktopSplitPane.left ? _rightTabId! : _leftTabId!;
+    if (newTabId == otherId) return false;
+
+    final currentId =
+        pane == DesktopSplitPane.left ? _leftTabId! : _rightTabId!;
+    if (newTabId == currentId) {
+      return focusPane(pane);
+    }
+
+    if (pane == DesktopSplitPane.left) {
+      _moveTabAdjacent(newTabId, _rightTabId!, afterAnchor: false);
+      _leftTabId = newTabId;
+    } else {
+      _moveTabAdjacent(newTabId, _leftTabId!, afterAnchor: true);
+      _rightTabId = newTabId;
+    }
+    _activePane = pane;
+    _activeTabId = newTabId;
+    notifyListeners();
+    return true;
+  }
+
+  /// Focuses [pane] inside the current pair and makes its tab active.
+  bool focusPane(DesktopSplitPane pane) {
+    if (!isPaired) return false;
+    final targetId =
+        pane == DesktopSplitPane.left ? _leftTabId! : _rightTabId!;
+    if (_activePane == pane && _activeTabId == targetId) return false;
+    _activePane = pane;
+    _activeTabId = targetId;
+    notifyListeners();
+    return true;
+  }
+
+  /// Exits paired view without closing either PDF tab. If a paired pane was
+  /// focused, its PDF becomes the active full-width tab.
+  bool exitSplit() {
+    if (!isPaired) return false;
+    _clearPairState();
+    notifyListeners();
+    return true;
+  }
+
+  /// Updates the ephemeral divider ratio, clamped to [minSplitRatio]..[maxSplitRatio].
+  bool setSplitRatio(double ratio) {
+    if (!ratio.isFinite) return false;
+    final clamped = ratio.clamp(minSplitRatio, maxSplitRatio);
+    if ((clamped - _splitRatio).abs() < 1e-4) return false;
+    _splitRatio = clamped;
+    notifyListeners();
+    return true;
+  }
+
+  /// Opens [document] in a brand-new PDF tab inserted beside the active tab
+  /// (never wedged between paired tabs).
   ///
   /// Always allocates a unique tab ID even if [document.id] is already open.
   /// Set [activate] to `false` to open in the background without changing the
@@ -114,8 +330,8 @@ class DesktopTabController extends ChangeNotifier {
     return tab;
   }
 
-  /// Opens the singleton Settings tab beside the active tab, or focuses the
-  /// existing Settings tab if one is already open.
+  /// Opens the singleton Settings tab beside the active tab (never wedged
+  /// between paired tabs), or focuses the existing Settings tab if open.
   DesktopTab openSettings({bool activate = true}) {
     final existingIndex = _tabs.indexWhere((tab) => tab.isSettings);
     if (existingIndex >= 0) {
@@ -136,45 +352,63 @@ class DesktopTabController extends ChangeNotifier {
     return tab;
   }
 
-  /// Activates an existing tab by [tabId]. Returns `true` if the active tab
-  /// changed, or `false` (without notifying) for unknown or already-active IDs.
+  /// Activates an existing tab by [tabId]. Selecting a paired tab restores
+  /// split view and focuses that specific pane. Selecting an unrelated tab,
+  /// Home, or Settings leaves any pair intact in the strip.
   bool activateTab(String tabId) {
-    if (_activeTabId == tabId) return false;
     final index = indexOfTab(tabId);
     if (index < 0) return false;
 
+    final pane = paneForTab(tabId);
+    final paneChanged = pane != null && _activePane != pane;
+    if (_activeTabId == tabId && !paneChanged) return false;
+
     _activeTabId = tabId;
+    if (pane != null) {
+      _activePane = pane;
+    }
     notifyListeners();
     return true;
   }
 
-  /// Focuses the pinned Home tab (`Ctrl+T`).
+  /// Focuses the pinned Home tab (`Ctrl+T`), leaving any pair intact.
   bool focusHomeTab() => activateTab(homeTabId);
 
-  /// Switches to the next tab, wrapping from the last tab back to Home
-  /// (`Ctrl+Tab`).
+  /// Switches to the next logical tab stop, wrapping from the last stop back
+  /// to Home (`Ctrl+Tab`). Treats a paired view as one tab stop.
   bool activateNextTab() {
-    if (_tabs.length <= 1) return false;
-    final nextIndex = (activeIndex + 1) % _tabs.length;
-    return activateTab(_tabs[nextIndex].id);
+    final stops = _logicalTabStopIds();
+    if (stops.length <= 1) return false;
+    final currentStop = _currentLogicalStopIndex(stops);
+    final nextStop = (currentStop + 1) % stops.length;
+    return activateTab(stops[nextStop]);
   }
 
-  /// Switches to the previous tab, wrapping from Home to the last tab
-  /// (`Ctrl+Shift+Tab`).
+  /// Switches to the previous logical tab stop, wrapping from Home to the last
+  /// stop (`Ctrl+Shift+Tab`). Treats a paired view as one tab stop.
   bool activatePreviousTab() {
-    if (_tabs.length <= 1) return false;
-    final prevIndex = (activeIndex - 1 + _tabs.length) % _tabs.length;
-    return activateTab(_tabs[prevIndex].id);
+    final stops = _logicalTabStopIds();
+    if (stops.length <= 1) return false;
+    final currentStop = _currentLogicalStopIndex(stops);
+    final prevStop = (currentStop - 1 + stops.length) % stops.length;
+    return activateTab(stops[prevStop]);
   }
 
-  /// Activates the 1-based tab at [number] (`Ctrl+1`..`Ctrl+9`), where `1` is
-  /// Home. Returns `false` (no-op) when [number] is out of range or no tab
-  /// exists at that position.
+  /// Activates the 1-based logical tab stop at [number] (`Ctrl+1`..`Ctrl+9`),
+  /// where `1` is Home and any active pair counts as one position focusing its
+  /// last-active pane. Returns `false` when out of range.
   bool activateTabAtNumber(int number) {
     if (number < 1 || number > 9) return false;
+    final stops = _logicalTabStopIds();
     final index = number - 1;
-    if (index >= _tabs.length) return false;
-    return activateTab(_tabs[index].id);
+    if (index >= stops.length) return false;
+    return activateTab(stops[index]);
+  }
+
+  int _currentLogicalStopIndex(List<String> stops) {
+    final targetId = isActiveTabInPair ? lastActivePairedTabId! : _activeTabId;
+    final idx = stops.indexOf(targetId);
+    return idx < 0 ? 0 : idx;
   }
 
   /// Registers a synchronous pre-close snapshot [provider] for an existing PDF
@@ -225,6 +459,11 @@ class DesktopTabController extends ChangeNotifier {
     if (index <= 0) return false; // Missing (-1) or pinned Home (0).
 
     final closingActive = _activeTabId == tabId;
+    final closingPaired = isTabInPair(tabId);
+    final wasActiveTabInPair = isActiveTabInPair;
+    final String? survivorId = closingPaired
+        ? (tabId == _leftTabId ? _rightTabId : _leftTabId)
+        : null;
     var tabToClose = _tabs[index];
     final provider = _pdfStateSnapshotProviders[tabId];
 
@@ -249,7 +488,16 @@ class DesktopTabController extends ChangeNotifier {
       _closedHistory.removeAt(0);
     }
 
-    if (closingActive) {
+    if (closingPaired) {
+      _clearPairState();
+      if ((closingActive || wasActiveTabInPair) &&
+          survivorId != null &&
+          tabById(survivorId) != null) {
+        _activeTabId = survivorId;
+      } else if (closingActive) {
+        _activeTabId = _tabs[index - 1].id;
+      }
+    } else if (closingActive) {
       _activeTabId = _tabs[index - 1].id;
     }
 
@@ -282,7 +530,7 @@ class DesktopTabController extends ChangeNotifier {
       }
 
       const tab = DesktopTab.settings(id: settingsTabId);
-      final insertIndex = entry.originalIndex.clamp(1, _tabs.length);
+      final insertIndex = _avoidPairGap(entry.originalIndex.clamp(1, _tabs.length));
       _tabs.insert(insertIndex, tab);
       if (activate) {
         _activeTabId = tab.id;
@@ -298,7 +546,7 @@ class DesktopTabController extends ChangeNotifier {
         roomCreatedBy: entry.tab.roomCreatedBy,
         pdfState: entry.tab.pdfState ?? const PdfReadingState(),
       );
-      final insertIndex = entry.originalIndex.clamp(1, _tabs.length);
+      final insertIndex = _avoidPairGap(entry.originalIndex.clamp(1, _tabs.length));
       _tabs.insert(insertIndex, tab);
       if (activate) {
         _activeTabId = tab.id;
@@ -314,14 +562,62 @@ class DesktopTabController extends ChangeNotifier {
   ///
   /// Home remains pinned at index `0`, so any index `<= 0`, out-of-range index,
   /// or no-op move returns `false` without notifying. Tab identity and
-  /// [activeTabId] are preserved across reordering.
+  /// [activeTabId] are preserved across reordering. When a pair exists,
+  /// dragging either paired tab moves the pair as a contiguous 2-tab block, and
+  /// dragging an unrelated tab snaps outside the pair so adjacency is kept.
   bool reorderTab(int oldIndex, int newIndex) {
     if (oldIndex <= 0 || oldIndex >= _tabs.length) return false;
     if (newIndex <= 0 || newIndex >= _tabs.length) return false;
     if (oldIndex == newIndex) return false;
 
-    final tab = _tabs.removeAt(oldIndex);
-    _tabs.insert(newIndex, tab);
+    if (!isPaired) {
+      final tab = _tabs.removeAt(oldIndex);
+      _tabs.insert(newIndex, tab);
+      notifyListeners();
+      return true;
+    }
+
+    final leftIdx = indexOfTab(_leftTabId!);
+    final rightIdx = indexOfTab(_rightTabId!);
+    if (leftIdx <= 0 || rightIdx != leftIdx + 1) {
+      final tab = _tabs.removeAt(oldIndex);
+      _tabs.insert(newIndex, tab);
+      notifyListeners();
+      return true;
+    }
+
+    final beforeOrder = _tabs.map((t) => t.id).toList(growable: false);
+
+    if (oldIndex == leftIdx || oldIndex == rightIdx) {
+      if (newIndex == leftIdx || newIndex == rightIdx) return false;
+      final rightTab = _tabs.removeAt(rightIdx);
+      final leftTab = _tabs.removeAt(leftIdx);
+      final insertAt =
+          (newIndex > rightIdx ? newIndex - 1 : newIndex).clamp(1, _tabs.length);
+      _tabs.insert(insertAt, leftTab);
+      _tabs.insert(insertAt + 1, rightTab);
+    } else {
+      final tab = _tabs.removeAt(oldIndex);
+      final nextLeft = indexOfTab(_leftTabId!);
+      final nextRight = indexOfTab(_rightTabId!);
+      int target = newIndex.clamp(1, _tabs.length);
+      if (nextRight == nextLeft + 1 && target == nextRight) {
+        target = oldIndex < leftIdx
+            ? (nextRight + 1).clamp(1, _tabs.length)
+            : nextLeft;
+      }
+      _tabs.insert(target, tab);
+    }
+
+    bool changed = false;
+    for (int i = 0; i < _tabs.length; i++) {
+      if (_tabs[i].id != beforeOrder[i]) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed) return false;
+
     notifyListeners();
     return true;
   }
@@ -402,6 +698,7 @@ class DesktopTabController extends ChangeNotifier {
       ..add(const DesktopTab.home(id: homeTabId));
     _closedHistory.clear();
     _pdfStateSnapshotProviders.clear();
+    _clearPairState();
 
     final restoredPdfs = <DesktopTab>[];
     int mappedActiveIndex = 0;
@@ -482,6 +779,15 @@ class DesktopTabController extends ChangeNotifier {
 
     final previousActiveIndex = activeIndex;
     final activeRemoved = tabIds.contains(_activeTabId);
+    final wasPaired = isPaired;
+    final wasActiveTabInPair = isActiveTabInPair;
+    final pairAffected = wasPaired &&
+        (tabIds.contains(_leftTabId) || tabIds.contains(_rightTabId));
+    final String? survivingPairTabId = pairAffected
+        ? (!tabIds.contains(_leftTabId)
+            ? _leftTabId
+            : (!tabIds.contains(_rightTabId) ? _rightTabId : null))
+        : null;
     int removedCount = 0;
     int removedBeforeActive = 0;
 
@@ -498,6 +804,17 @@ class DesktopTabController extends ChangeNotifier {
     }
 
     if (removedCount == 0) return 0;
+
+    if (pairAffected) {
+      _clearPairState();
+      if (survivingPairTabId != null &&
+          (activeRemoved || wasActiveTabInPair) &&
+          tabById(survivingPairTabId) != null) {
+        _activeTabId = survivingPairTabId;
+        notifyListeners();
+        return removedCount;
+      }
+    }
 
     if (activeRemoved) {
       final fallbackIndex =
