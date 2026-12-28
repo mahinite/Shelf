@@ -545,6 +545,7 @@ class _DesktopPdfToolbarState extends State<DesktopPdfToolbar> {
         padding: EdgeInsets.zero,
         iconSize: 18,
         position: PopupMenuPosition.under,
+        constraints: const BoxConstraints(minWidth: 168.0, maxWidth: 340.0),
         color: c.surface,
         elevation: 4,
         shape: RoundedRectangleBorder(
@@ -579,9 +580,13 @@ class _DesktopPdfToolbarState extends State<DesktopPdfToolbar> {
                     color: c.textSecondary,
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'Split view (widen to 860px)',
-                    style: style.copyWith(color: c.textSecondary),
+                  Flexible(
+                    child: Text(
+                      'Split view (widen to 860px)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style.copyWith(color: c.textSecondary),
+                    ),
                   ),
                 ],
               ),
@@ -595,7 +600,14 @@ class _DesktopPdfToolbarState extends State<DesktopPdfToolbar> {
               children: [
                 Icon(Icons.print_outlined, size: 16, color: c.textPrimary),
                 const SizedBox(width: AppSpacing.sm),
-                Text('Print (Ctrl+P)', style: style),
+                Flexible(
+                  child: Text(
+                    'Print (Ctrl+P)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
+                  ),
+                ),
               ],
             ),
           ),
@@ -608,7 +620,14 @@ class _DesktopPdfToolbarState extends State<DesktopPdfToolbar> {
               children: [
                 Icon(Icons.download_outlined, size: 16, color: c.textPrimary),
                 const SizedBox(width: AppSpacing.sm),
-                Text('Download (Ctrl+S)', style: style),
+                Flexible(
+                  child: Text(
+                    'Download (Ctrl+S)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
+                  ),
+                ),
               ],
             ),
           ),

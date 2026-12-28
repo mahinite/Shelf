@@ -237,6 +237,7 @@ class _DesktopTabStripState extends State<DesktopTabStrip> {
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: colors.border),
       ),
+      constraints: const BoxConstraints(minWidth: 168.0, maxWidth: 340.0),
       position: RelativeRect.fromRect(
         Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 0, 0),
         Offset.zero & overlay.size,
@@ -259,14 +260,18 @@ class _DesktopTabStripState extends State<DesktopTabStrip> {
                       : colors.textSecondary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Text(
-                  widget.canStartSplit
-                      ? 'Pair beside active tab'
-                      : 'Pair beside active tab (widen to 860px)',
-                  style: textStyle.copyWith(
-                    color: widget.canStartSplit
-                        ? colors.textPrimary
-                        : colors.textSecondary,
+                Flexible(
+                  child: Text(
+                    widget.canStartSplit
+                        ? 'Pair beside active tab'
+                        : 'Pair beside active tab (widen to 860px)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textStyle.copyWith(
+                      color: widget.canStartSplit
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -286,7 +291,14 @@ class _DesktopTabStripState extends State<DesktopTabStrip> {
                   color: colors.textPrimary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Text('Exit split view', style: textStyle),
+                Flexible(
+                  child: Text(
+                    'Exit split view',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textStyle,
+                  ),
+                ),
               ],
             ),
           ),
@@ -650,19 +662,14 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
     if (isPaired) {
       final isLeft = pairSide == DesktopSplitPane.left;
       final isRight = pairSide == DesktopSplitPane.right;
-      final activeTopColor =
-          active ? colors.accent : groupBorderColor;
+      // Keep all non-none sides uniform so BoxDecoration can pair border with
+      // borderRadius without hitting Flutter's Border.paint assertion. The
+      // active top accent bar and inner pane seam are painted as overlays.
       border = Border(
-        top: BorderSide(
-          color: activeTopColor,
-          width: active ? 2.0 : 1.0,
-        ),
+        top: BorderSide(color: groupBorderColor, width: 1.0),
         left: isLeft
             ? BorderSide(color: groupBorderColor, width: 1.0)
-            : BorderSide(
-                color: colors.divider.withValues(alpha: 0.55),
-                width: 1.0,
-              ),
+            : BorderSide.none,
         right: isRight
             ? BorderSide(color: groupBorderColor, width: 1.0)
             : BorderSide.none,
@@ -884,62 +891,102 @@ class _DesktopTabChipState extends State<_DesktopTabChip> {
             setState(() => _closeHovered = false);
           }
         },
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(
-              // Active tab sits flush on the bottom so its fill covers the
-              // strip's bottom hairline; inactive tabs sit 1px above it.
-              margin: active
-                  ? EdgeInsets.zero
-                  : (isPaired
-                      ? EdgeInsets.only(
-                          bottom: secondaryVisible ? 0 : 1,
-                          left: pairSide == DesktopSplitPane.left ? 1 : 0,
-                          right: pairSide == DesktopSplitPane.right ? 1 : 0,
-                        )
-                      : const EdgeInsets.only(bottom: 1, left: 1, right: 1)),
-              padding: EdgeInsets.only(
-                right: widget.onClose == null ? 0 : AppSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: background,
-                border: border,
-                borderRadius: isPaired
-                    ? BorderRadius.only(
-                        topLeft: pairSide == DesktopSplitPane.left
-                            ? const Radius.circular(AppRadius.md)
-                            : Radius.zero,
-                        topRight: pairSide == DesktopSplitPane.right
-                            ? const Radius.circular(AppRadius.md)
-                            : Radius.zero,
+        child: Builder(
+          builder: (context) {
+            // Active tab sits flush on the bottom so its fill covers the
+            // strip's bottom hairline; inactive tabs sit 1px above it.
+            final EdgeInsets chipMargin = active
+                ? EdgeInsets.zero
+                : (isPaired
+                    ? EdgeInsets.only(
+                        bottom: secondaryVisible ? 0 : 1,
+                        left: pairSide == DesktopSplitPane.left ? 1 : 0,
+                        right: pairSide == DesktopSplitPane.right ? 1 : 0,
                       )
-                    : const BorderRadius.vertical(
-                        top: Radius.circular(AppRadius.md),
-                      ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: interactiveBody),
-                  if (widget.onClose != null)
-                    Center(child: closeSlot),
-                ],
-              ),
-            ),
-            if (widget.showTrailingSeparator)
-              Positioned(
-                right: 0,
-                top: 9,
-                bottom: 10,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 1,
-                    color: colors.divider.withValues(alpha: 0.75),
+                    : const EdgeInsets.only(bottom: 1, left: 1, right: 1));
+            final BorderRadius chipRadius = isPaired
+                ? BorderRadius.only(
+                    topLeft: pairSide == DesktopSplitPane.left
+                        ? const Radius.circular(AppRadius.md)
+                        : Radius.zero,
+                    topRight: pairSide == DesktopSplitPane.right
+                        ? const Radius.circular(AppRadius.md)
+                        : Radius.zero,
+                  )
+                : const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.md),
+                  );
+
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  margin: chipMargin,
+                  padding: EdgeInsets.only(
+                    right: widget.onClose == null ? 0 : AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: background,
+                    border: border,
+                    borderRadius: chipRadius,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: interactiveBody),
+                      if (widget.onClose != null)
+                        Center(child: closeSlot),
+                    ],
                   ),
                 ),
-              ),
-          ],
+                if (isPaired && active)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Padding(
+                        padding: chipMargin,
+                        child: ClipRRect(
+                          borderRadius: chipRadius,
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: SizedBox(
+                              width: double.infinity,
+                              height: 2.0,
+                              child: ColoredBox(color: colors.accent),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (isPaired && pairSide == DesktopSplitPane.right)
+                  Positioned(
+                    left: 0,
+                    top: active ? 2.0 : 1.0,
+                    bottom: (active || secondaryVisible) ? 0.0 : 1.0,
+                    child: IgnorePointer(
+                      child: SizedBox(
+                        width: 1.0,
+                        child: ColoredBox(
+                          color: colors.divider.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (widget.showTrailingSeparator)
+                  Positioned(
+                    right: 0,
+                    top: 9,
+                    bottom: 10,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 1,
+                        color: colors.divider.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
