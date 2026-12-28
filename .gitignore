@@ -70,10 +70,11 @@ supabase/.temp/
 
 #others
 docs
-# Local AI Studio exports and captured run output
+
+# AI Studio exported attachments
 /public/assets/aistudio/
+
+# Local test output dumps and Flutter debug screenshots
 /final_output.txt
 /test_output.txt
 /flutter_[0-9][0-9].png
-/shelf_timings.txt
-/.aistudio/
