@@ -11,6 +11,18 @@ import 'desktop_session.dart';
 import 'desktop_session_store.dart';
 import 'desktop_tab_controller.dart';
 
+/// Enables Windows startup/shutdown phase timing logs in debug/profile builds,
+/// or in Release builds launched with `--dart-define=SHELF_TIMING=true`.
+const bool kShelfTimingEnabled =
+    kDebugMode || kProfileMode || bool.fromEnvironment('SHELF_TIMING');
+
+/// Emits a concise `[timing]` log line when [kShelfTimingEnabled] is true.
+void logDesktopTiming(String message) {
+  if (kShelfTimingEnabled) {
+    debugPrint('[timing] $message');
+  }
+}
+
 /// Coordinates W6 Windows desktop session persistence, offline-safe deferred
 /// Supabase verification, and non-blocking close flushing.
 ///
@@ -23,9 +35,11 @@ import 'desktop_tab_controller.dart';
 /// - Freshly opened tabs created after startup are never auto-dropped by
 ///   verification of an earlier restored batch.
 /// - Both structural (`250ms`) and silent PDF reading-state (`500ms`) changes
-///   schedule debounced saves; `flushAndAllowClose()` synchronously captures
-///   pending live state via `DesktopTabController.captureAllPdfStates()` and
-///   never traps the window if persistence fails or times out.
+///   schedule debounced saves; saves are single-flight coalesced, skip no-op
+///   writes using `contentSignature()` (excluding volatile `savedAt`), and
+///   never block shutdown if persistence fails or times out.
+/// - `flushAndAllowClose()` exposes a delayed [showClosingIndicator] signal so
+///   slow saves show accessible feedback without flashing on fast closes.
 /// - Sign-out cancels pending saves, clears the user's stored session, and
 ///   suppresses any late `dispose()` flush.
 class DesktopSessionCoordinator {
@@ -41,6 +55,7 @@ class DesktopSessionCoordinator {
     this.structuralDebounce = const Duration(milliseconds: 250),
     this.silentDebounce = const Duration(milliseconds: 500),
     this.saveTimeout = const Duration(milliseconds: 1500),
+    this.closingFeedbackDelay = const Duration(milliseconds: 150),
     this.verifyTimeout = const Duration(seconds: 5),
     this.minVerifyInterval = const Duration(seconds: 5),
     this.retryBackoff = const <Duration>[
@@ -94,6 +109,7 @@ class DesktopSessionCoordinator {
   final Duration structuralDebounce;
   final Duration silentDebounce;
   final Duration saveTimeout;
+  final Duration closingFeedbackDelay;
   final Duration verifyTimeout;
   final Duration minVerifyInterval;
   final List<Duration> retryBackoff;
@@ -102,6 +118,13 @@ class DesktopSessionCoordinator {
   /// response. Freshly opened user tabs are never inserted here.
   final Map<String, Set<String>> _unverifiedTabIdsByDocId =
       <String, Set<String>>{};
+
+  final ValueNotifier<bool> _showClosingIndicator = ValueNotifier<bool>(false);
+
+  /// Becomes `true` only if `flushAndAllowClose()` takes longer than
+  /// [closingFeedbackDelay], allowing the shell to display a calm
+  /// `"Saving session…"` indicator without flickering on fast closes.
+  ValueListenable<bool> get showClosingIndicator => _showClosingIndicator;
 
   bool _started = false;
   bool _isRestoring = false;
@@ -116,6 +139,13 @@ class DesktopSessionCoordinator {
   Timer? _saveTimer;
   bool _pendingStructuralSave = false;
   Timer? _retryTimer;
+  Timer? _closingFeedbackTimer;
+
+  Future<void>? _inFlightSave;
+  bool _saveDirtyDuringInFlight = false;
+  String? _lastSavedSignature;
+  int _saveWriteCount = 0;
+  int _skippedSaveCount = 0;
 
   @visibleForTesting
   int get unverifiedDocumentCount => _unverifiedTabIdsByDocId.length;
@@ -128,6 +158,12 @@ class DesktopSessionCoordinator {
 
   @visibleForTesting
   bool get isSessionCleared => _sessionCleared;
+
+  @visibleForTesting
+  int get saveWriteCount => _saveWriteCount;
+
+  @visibleForTesting
+  int get skippedSaveCount => _skippedSaveCount;
 
   bool _isSessionStillValid() {
     if (_sessionCleared || userId.isEmpty) return false;
@@ -152,9 +188,18 @@ class DesktopSessionCoordinator {
     _started = true;
     _isRestoring = true;
 
+    final startSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
     bool shouldVerify = false;
+    int restoredCount = 0;
     try {
+      final loadSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
       final snapshot = await _store.load(userId);
+      loadSw?.stop();
+      logDesktopTiming(
+        'session.load ms=${loadSw?.elapsedMilliseconds ?? 0} '
+        'found=${snapshot != null} savedTabs=${snapshot?.tabs.length ?? 0}',
+      );
+
       if (_disposed || _sessionCleared || _isClosing || snapshot == null) {
         return;
       }
@@ -165,10 +210,21 @@ class DesktopSessionCoordinator {
         return;
       }
 
+      final restoreSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
       final restoredPdfs = controller.restoreSession(
         tabs: snapshot.tabs,
         activeTabSlot: snapshot.activeTabSlot,
       );
+      restoreSw?.stop();
+      restoredCount = restoredPdfs.length;
+      // Seed signature with the exact hydrated content so a clean startup with
+      // no changes does not re-write the same session bytes on close.
+      _lastSavedSignature = snapshot.contentSignature();
+      logDesktopTiming(
+        'session.restore ms=${restoreSw?.elapsedMilliseconds ?? 0} '
+        'pdfTabs=$restoredCount active=${controller.activeTabId}',
+      );
+
       for (final tab in restoredPdfs) {
         final docId = tab.document?.id;
         if (docId == null || docId.isEmpty) continue;
@@ -179,6 +235,11 @@ class DesktopSessionCoordinator {
       _logError(error, stack);
     } finally {
       _isRestoring = false;
+      startSw?.stop();
+      logDesktopTiming(
+        'session.start totalMs=${startSw?.elapsedMilliseconds ?? 0} '
+        'restoredPdfs=$restoredCount willVerify=$shouldVerify',
+      );
     }
 
     if (shouldVerify) {
@@ -190,6 +251,8 @@ class DesktopSessionCoordinator {
   /// pending timers. Called immediately before `signOut()`.
   void markSessionCleared() {
     _sessionCleared = true;
+    _lastSavedSignature = null;
+    _saveDirtyDuringInFlight = false;
     _cancelTimers();
   }
 
@@ -252,10 +315,15 @@ class DesktopSessionCoordinator {
     _lastVerifyAttemptAt = now;
 
     final docIds = List<String>.unmodifiable(_unverifiedTabIdsByDocId.keys);
+    final verifySw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
+    String outcome = 'offline';
     try {
       final verifier = _verifyDocuments ?? _defaultVerifyDocuments;
       final accessibleDocs = await verifier(docIds);
-      if (_disposed || _isClosing || _sessionCleared) return;
+      if (_disposed || _isClosing || _sessionCleared) {
+        outcome = 'canceled';
+        return;
+      }
 
       _retryAttempt = 0;
 
@@ -264,12 +332,15 @@ class DesktopSessionCoordinator {
       };
       final tabsToClose = <String>{};
       final droppedDocIds = <String>{};
+      bool anyUpdated = false;
 
       for (final docId in docIds) {
         final trackedTabIds = _unverifiedTabIdsByDocId.remove(docId);
         final freshDoc = accessibleById[docId];
         if (freshDoc != null) {
-          controller.updateDocument(freshDoc);
+          if (controller.updateDocument(freshDoc)) {
+            anyUpdated = true;
+          }
         } else if (trackedTabIds != null && trackedTabIds.isNotEmpty) {
           final survivingTracked = trackedTabIds
               .where((tabId) => controller.tabById(tabId) != null)
@@ -289,72 +360,124 @@ class DesktopSessionCoordinator {
         }
       }
 
-      scheduleStructuralSave();
+      // Note: controller.updateDocument / closeTabsByIds already notify
+      // _onControllerChanged() -> scheduleStructuralSave() when state actually
+      // changed, so no unconditional save is needed on a clean no-op verify.
+      outcome = 'ok(updated=$anyUpdated,dropped=${droppedDocIds.length})';
     } catch (_) {
       // Network error, timeout, or transient server/auth failure means Shelf
       // cannot verify access yet. Keep all restored tabs open from cache and
       // retry once connectivity returns.
       _scheduleRetry();
     } finally {
+      verifySw?.stop();
       _verificationInFlight = false;
+      logDesktopTiming(
+        'session.verify ms=${verifySw?.elapsedMilliseconds ?? 0} '
+        'docs=${docIds.length} outcome=$outcome',
+      );
     }
   }
 
   /// Synchronously captures all live PDF tab states and flushes them to disk
   /// without closing the window (e.g., on app backgrounding / inactive).
-  Future<void> flushNow() async {
+  ///
+  /// Ignored while [isClosing] is `true` so lifecycle events emitted during
+  /// shutdown never race [flushAndAllowClose].
+  Future<void> flushNow({String reason = 'flushNow'}) async {
     _saveTimer?.cancel();
     _saveTimer = null;
     _pendingStructuralSave = false;
 
-    if (_disposed || _isRestoring || _sessionCleared || !_isSessionStillValid()) {
+    if (_disposed ||
+        _isClosing ||
+        _isRestoring ||
+        _sessionCleared ||
+        !_isSessionStillValid()) {
       return;
     }
 
-    await _captureAndSave();
+    await _captureAndSave(reason: reason);
   }
 
   /// Concrete Windows exit flow shared by title-bar `×`, `Alt+F4`, and `Ctrl+W`:
   /// 1. Guards against re-entrancy (`_isClosing`).
   /// 2. Cancels debounce and retry timers.
-  /// 3. Captures live PDF reading state synchronously via snapshot providers.
-  /// 4. Persists with a bounded timeout; write failures/timeouts are logged
-  ///    and **never** block window shutdown.
-  /// 5. Releases close prevention and terminates via [exitAction] or
+  /// 3. Starts the delayed `"Saving session…"` feedback timer.
+  /// 4. Captures live PDF reading state synchronously via snapshot providers and
+  ///    coalesces onto any in-flight save within a single [saveTimeout] budget.
+  /// 5. Persists safely; write failures/timeouts are logged and **never** block
+  ///    window shutdown.
+  /// 6. Releases close prevention and terminates via [exitAction] or
   ///    `allowWindowDestroy`.
   Future<void> flushAndAllowClose({
+    String reason = 'close',
     Future<void> Function()? exitAction,
   }) async {
     if (_isClosing) return;
     _isClosing = true;
     _cancelTimers();
 
+    final totalSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
+    final budgetSw = Stopwatch()..start();
+
+    _closingFeedbackTimer?.cancel();
+    _closingFeedbackTimer = Timer(closingFeedbackDelay, () {
+      if (!_disposed) {
+        _showClosingIndicator.value = true;
+      }
+    });
+
     try {
       if (!_isRestoring && !_sessionCleared && _isSessionStillValid()) {
-        await _captureAndSave();
+        await _captureAndSave(
+          reason: reason,
+          budgetSw: budgetSw,
+        );
       }
     } catch (error, stack) {
       // Defensive catch so unexpected capture errors can never trap the user.
       _logError(error, stack);
     } finally {
+      final destroySw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
       try {
         final action =
             exitAction ?? _allowWindowDestroy ?? _defaultAllowWindowDestroy;
         await action();
       } catch (error, stack) {
         _logError(error, stack);
+      } finally {
+        destroySw?.stop();
+        totalSw?.stop();
+        _closingFeedbackTimer?.cancel();
+        _closingFeedbackTimer = null;
+        if (!_disposed && _showClosingIndicator.value) {
+          _showClosingIndicator.value = false;
+        }
+        logDesktopTiming(
+          'session.close reason=$reason '
+          'destroyActionMs=${destroySw?.elapsedMilliseconds ?? 0} '
+          'totalMs=${totalSw?.elapsedMilliseconds ?? 0} '
+          'writes=$_saveWriteCount skipped=$_skippedSaveCount',
+        );
       }
     }
   }
 
   /// Detaches listeners, cancels timers, and unregisters this coordinator.
-  /// Performs a best-effort save only when closing normally without sign-out.
+  /// Performs a best-effort save only when unmounting normally without
+  /// sign-out or an active close/in-flight write.
   void dispose() {
     if (_disposed) return;
-    final shouldBestEffortFlush =
-        !_isClosing && !_isRestoring && !_sessionCleared && _isSessionStillValid();
+    final shouldBestEffortFlush = !_isClosing &&
+        !_isRestoring &&
+        !_sessionCleared &&
+        _inFlightSave == null &&
+        _isSessionStillValid();
     _disposed = true;
     _cancelTimers();
+    _closingFeedbackTimer?.cancel();
+    _closingFeedbackTimer = null;
 
     if (identical(_activeByUserId[userId], this)) {
       _activeByUserId.remove(userId);
@@ -364,15 +487,22 @@ class DesktopSessionCoordinator {
 
     if (shouldBestEffortFlush) {
       final snapshot = _buildSnapshot();
-      unawaited(
-        _store.save(snapshot).timeout(saveTimeout).catchError((
-          Object error,
-          StackTrace stack,
-        ) {
-          _logError(error, stack);
-        }),
-      );
+      final signature = snapshot.contentSignature();
+      if (signature != _lastSavedSignature) {
+        unawaited(
+          _store.save(snapshot).timeout(saveTimeout).then((_) {
+            _lastSavedSignature = signature;
+            _saveWriteCount++;
+          }).catchError((Object error, StackTrace stack) {
+            _logError(error, stack);
+          }),
+        );
+      } else {
+        _skippedSaveCount++;
+      }
     }
+
+    _showClosingIndicator.dispose();
   }
 
   bool _canScheduleSave() =>
@@ -417,9 +547,12 @@ class DesktopSessionCoordinator {
 
   void _runScheduledSave() {
     _saveTimer = null;
+    final wasStructural = _pendingStructuralSave;
     _pendingStructuralSave = false;
     if (!_canScheduleSave()) return;
-    unawaited(_captureAndSave());
+    unawaited(
+      _captureAndSave(reason: wasStructural ? 'structural' : 'silent'),
+    );
   }
 
   DesktopSessionSnapshot _buildSnapshot() {
@@ -431,12 +564,134 @@ class DesktopSessionCoordinator {
     );
   }
 
-  Future<void> _captureAndSave() async {
+  Duration _remainingTimeout(Stopwatch? budgetSw) {
+    if (budgetSw == null) return saveTimeout;
+    final remaining = saveTimeout - budgetSw.elapsed;
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
+
+  Future<void> _captureAndSave({
+    String reason = 'scheduled',
+    Stopwatch? budgetSw,
+  }) async {
+    // Coalesce onto any in-flight save so SharedPreferences never sees
+    // overlapping concurrent writes from lifecycle + close triggers.
+    final existing = _inFlightSave;
+    if (existing != null) {
+      _saveDirtyDuringInFlight = true;
+      final waitTimeout = _remainingTimeout(budgetSw);
+      if (waitTimeout == Duration.zero) {
+        logDesktopTiming('session.save SKIP_BUDGET reason=$reason');
+        return;
+      }
+      try {
+        await existing.timeout(waitTimeout);
+      } catch (_) {
+        // Error/timeout logged by the in-flight owner.
+      }
+      // If the prior write is still hung on the platform channel after our
+      // timeout budget, do not pile another write on top of it.
+      if (_inFlightSave != null) {
+        logDesktopTiming('session.save SKIP_STALLED reason=$reason');
+        return;
+      }
+      if (_sessionCleared || (!_isClosing && _disposed)) {
+        return;
+      }
+    }
+
+    final writeTimeout = _remainingTimeout(budgetSw);
+    if (budgetSw != null && writeTimeout == Duration.zero) {
+      logDesktopTiming('session.save SKIP_BUDGET reason=$reason');
+      return;
+    }
+
+    final captureSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
+    final snapshot = _buildSnapshot();
+    final signature = snapshot.contentSignature();
+    captureSw?.stop();
+
+    if (signature == _lastSavedSignature) {
+      _skippedSaveCount++;
+      logDesktopTiming(
+        'session.save SKIP_UNCHANGED reason=$reason '
+        'captureMs=${captureSw?.elapsedMilliseconds ?? 0} '
+        'skipped=$_skippedSaveCount',
+      );
+      return;
+    }
+
+    final completer = Completer<void>();
+    _inFlightSave = completer.future;
+    _saveDirtyDuringInFlight = false;
+    final saveSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
+    bool succeeded = false;
+    bool timedOut = false;
+
+    void markSettled() {
+      if (identical(_inFlightSave, completer.future)) {
+        _inFlightSave = null;
+      }
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    }
+
+    Object? saveError;
+    StackTrace? saveStack;
     try {
-      final snapshot = _buildSnapshot();
-      await _store.save(snapshot).timeout(saveTimeout);
-    } catch (error, stack) {
+      final rawSave = _store.save(snapshot);
+      rawSave.then<void>(
+        (_) {
+          markSettled();
+        },
+        onError: (Object error, StackTrace stack) {
+          saveError = error;
+          saveStack = stack;
+          if (timedOut) {
+            _logError(error, stack);
+          }
+          markSettled();
+        },
+      );
+
+      await completer.future.timeout(writeTimeout);
+      if (saveError != null) {
+        Error.throwWithStackTrace(
+          saveError!,
+          saveStack ?? StackTrace.current,
+        );
+      }
+      _lastSavedSignature = signature;
+      _saveWriteCount++;
+      succeeded = true;
+    } on TimeoutException catch (error, stack) {
+      timedOut = true;
       _logError(error, stack);
+    } catch (error, stack) {
+      markSettled();
+      _logError(error, stack);
+    } finally {
+      saveSw?.stop();
+      logDesktopTiming(
+        'session.save ${succeeded ? "OK" : (timedOut ? "TIMEOUT" : "ERR")} '
+        'reason=$reason '
+        'captureMs=${captureSw?.elapsedMilliseconds ?? 0} '
+        'saveMs=${saveSw?.elapsedMilliseconds ?? 0} '
+        'sigChars=${signature.length} '
+        'writes=$_saveWriteCount skipped=$_skippedSaveCount',
+      );
+    }
+
+    // If state changed while writing during normal operation, run one
+    // coalesced trailing capture/write.
+    if (_saveDirtyDuringInFlight &&
+        !_disposed &&
+        !_sessionCleared &&
+        !_isClosing &&
+        _isSessionStillValid()) {
+      _saveDirtyDuringInFlight = false;
+      await _captureAndSave(reason: 'coalesced');
     }
   }
 
@@ -478,12 +733,24 @@ class DesktopSessionCoordinator {
 
   Future<void> _defaultAllowWindowDestroy() async {
     if (!PlatformSupport.isWindows) return;
+    final preventSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
     try {
       await _platformSetPreventClose(false);
     } catch (error, stack) {
       _logError(error, stack);
+    } finally {
+      preventSw?.stop();
+      logDesktopTiming(
+        'window.setPreventClose(false) ms=${preventSw?.elapsedMilliseconds ?? 0}',
+      );
     }
+
+    final destroySw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
     await _platformDestroyWindow();
+    destroySw?.stop();
+    logDesktopTiming(
+      'window.destroy ms=${destroySw?.elapsedMilliseconds ?? 0}',
+    );
   }
 
   Future<void> _platformSetPreventClose(bool prevent) async {

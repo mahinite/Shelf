@@ -383,6 +383,15 @@ class DesktopSessionSnapshot {
 
   String encode() => jsonEncode(toJson());
 
+  /// Canonical JSON representation excluding volatile [savedAt] so identical
+  /// tab strips and reading states can skip redundant disk writes.
+  String contentSignature() => jsonEncode(<String, Object?>{
+        'schemaVersion': schemaVersion,
+        'userId': userId,
+        'activeTabSlot': activeTabSlot,
+        'tabs': tabs.map((tab) => tab.toJson()).toList(growable: false),
+      });
+
   /// Safely decodes and validates a JSON string for [expectedUserId].
   /// Returns `null` on corrupt JSON, wrong version, or user mismatch.
   static DesktopSessionSnapshot? tryDecode(

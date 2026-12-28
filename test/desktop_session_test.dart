@@ -305,6 +305,106 @@ void main() {
       expect(parsed.tabs.length, equals(kMaxSavedDesktopTabs));
       expect(parsed.activeTabSlot, equals(kMaxSavedDesktopTabs - 1));
     });
+
+    test('contentSignature ignores savedAt and changes on content mutations', () {
+      final docA = _makeDoc(id: 'doc-a', title: 'Alpha.pdf');
+      final docB = _makeDoc(id: 'doc-b', title: 'Beta.pdf');
+
+      DesktopSessionSnapshot build({
+        DateTime? savedAt,
+        String activeTabId = 'pdf-1',
+        PdfReadingState stateA = const PdfReadingState(
+          page: 3,
+          fitMode: PdfFitMode.fitWidth,
+          isManualZoom: true,
+          zoom: 1.25,
+          rotationQuarterTurns: 1,
+        ),
+        String titleA = 'Alpha.pdf',
+        bool reverseOrder = false,
+      }) {
+        final tabA = DesktopTab.pdf(
+          id: 'pdf-1',
+          document: _makeDoc(id: docA.id, title: titleA),
+          pdfState: stateA,
+        );
+        final tabB = DesktopTab.pdf(id: 'pdf-2', document: docB);
+        return DesktopSessionSnapshot.fromTabs(
+          userId: 'u-sig',
+          tabs: reverseOrder
+              ? [const DesktopTab.home(id: 'home'), tabB, tabA]
+              : [const DesktopTab.home(id: 'home'), tabA, tabB],
+          activeTabId: activeTabId,
+          savedAt: savedAt,
+        );
+      }
+
+      final base = build(savedAt: DateTime.utc(2026, 1, 1, 10, 0));
+      final later = build(savedAt: DateTime.utc(2026, 12, 31, 23, 59));
+      expect(base.encode(), isNot(equals(later.encode())));
+      expect(base.contentSignature(), equals(later.contentSignature()));
+
+      expect(
+        build(activeTabId: 'pdf-2').contentSignature(),
+        isNot(equals(base.contentSignature())),
+      );
+      expect(
+        build(
+          stateA: const PdfReadingState(
+            page: 4,
+            fitMode: PdfFitMode.fitWidth,
+            isManualZoom: true,
+            zoom: 1.25,
+            rotationQuarterTurns: 1,
+          ),
+        ).contentSignature(),
+        isNot(equals(base.contentSignature())),
+      );
+      expect(
+        build(
+          stateA: const PdfReadingState(
+            page: 3,
+            fitMode: PdfFitMode.fitPage,
+            isManualZoom: true,
+            zoom: 1.25,
+            rotationQuarterTurns: 1,
+          ),
+        ).contentSignature(),
+        isNot(equals(base.contentSignature())),
+      );
+      expect(
+        build(
+          stateA: const PdfReadingState(
+            page: 3,
+            fitMode: PdfFitMode.fitWidth,
+            isManualZoom: true,
+            zoom: 1.5,
+            rotationQuarterTurns: 1,
+          ),
+        ).contentSignature(),
+        isNot(equals(base.contentSignature())),
+      );
+      expect(
+        build(
+          stateA: const PdfReadingState(
+            page: 3,
+            fitMode: PdfFitMode.fitWidth,
+            isManualZoom: true,
+            zoom: 1.25,
+            rotationQuarterTurns: 2,
+          ),
+        ).contentSignature(),
+        isNot(equals(base.contentSignature())),
+      );
+      expect(
+        build(titleA: 'Alpha Renamed.pdf').contentSignature(),
+        isNot(equals(base.contentSignature())),
+      );
+      expect(
+        build(reverseOrder: true).contentSignature(),
+        isNot(equals(base.contentSignature())),
+      );
+    });
   });
 
   group('DesktopSessionStore', () {

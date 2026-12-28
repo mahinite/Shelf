@@ -19,6 +19,7 @@ import 'core/tabs/desktop_session_coordinator.dart';
 import 'core/widgets/desktop_shell.dart';
 
 Future<void> main() async {
+  final startupSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
   WidgetsFlutterBinding.ensureInitialized();
 
   // Windows-only window geometry setup before runApp. Visibility (show/maximize)
@@ -27,11 +28,22 @@ Future<void> main() async {
   bool savedMaximized = false;
   _WindowSizeListener? windowSizeListener;
   if (PlatformSupport.isWindows) {
+    final wmSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
     await windowManager.ensureInitialized();
+    wmSw?.stop();
+    logDesktopTiming(
+      'startup.windowManagerInit ms=${wmSw?.elapsedMilliseconds ?? 0}',
+    );
+
+    final winPrefsSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
     final prefs = await SharedPreferences.getInstance();
     final savedWidth = prefs.getDouble('window_width');
     final savedHeight = prefs.getDouble('window_height');
     savedMaximized = prefs.getBool('window_maximized') ?? false;
+    winPrefsSw?.stop();
+    logDesktopTiming(
+      'startup.windowPrefs ms=${winPrefsSw?.elapsedMilliseconds ?? 0}',
+    );
 
     const minSize = Size(
       _WindowSizeListener.minWindowWidth,
@@ -57,7 +69,12 @@ Future<void> main() async {
       windowButtonVisibility: true,
       skipTaskbar: false,
     );
+    final waitSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
     await windowManager.waitUntilReadyToShow(windowOptions);
+    waitSw?.stop();
+    logDesktopTiming(
+      'startup.waitUntilReadyToShow ms=${waitSw?.elapsedMilliseconds ?? 0}',
+    );
 
     // Register now with _isReady = false so startup sizing/maximizing cannot
     // overwrite persisted normal window bounds.
@@ -78,12 +95,22 @@ Future<void> main() async {
     return true;
   };
 
+  final envSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
   await dotenv.load(fileName: '.env');
+  envSw?.stop();
+  if (PlatformSupport.isWindows) {
+    logDesktopTiming('startup.dotenv ms=${envSw?.elapsedMilliseconds ?? 0}');
+  }
 
+  final supaSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
     publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
+  supaSw?.stop();
+  if (PlatformSupport.isWindows) {
+    logDesktopTiming('startup.supabase ms=${supaSw?.elapsedMilliseconds ?? 0}');
+  }
 
   // Initialize Google Sign-In only on platforms that support native flow.
   // On Windows (and other non-Android platforms) the env keys must not be read.
@@ -103,8 +130,16 @@ Future<void> main() async {
   }
 
   // Load persisted preferences before runApp so the first frame uses them.
+  final prefsSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
   await ThemeModeNotifier.instance.load();
   await HapticService.instance.load();
+  prefsSw?.stop();
+  if (PlatformSupport.isWindows) {
+    logDesktopTiming('startup.prefsLoad ms=${prefsSw?.elapsedMilliseconds ?? 0}');
+    logDesktopTiming(
+      'startup.preRunApp ms=${startupSw?.elapsedMilliseconds ?? 0}',
+    );
+  }
 
   runApp(
     ShelfApp(
@@ -119,12 +154,21 @@ Future<void> main() async {
     final listener = windowSizeListener;
     final shouldMaximize = savedMaximized;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final firstFrameMs = startupSw?.elapsedMilliseconds ?? 0;
+      final revealSw = kShelfTimingEnabled ? (Stopwatch()..start()) : null;
       if (shouldMaximize) {
         await windowManager.maximize();
       } else {
         await windowManager.show();
       }
       await windowManager.focus();
+      revealSw?.stop();
+      startupSw?.stop();
+      logDesktopTiming(
+        'startup.firstFrame ms=$firstFrameMs '
+        'revealMs=${revealSw?.elapsedMilliseconds ?? 0} '
+        'totalMs=${startupSw?.elapsedMilliseconds ?? 0}',
+      );
       listener.markReady();
     });
   }

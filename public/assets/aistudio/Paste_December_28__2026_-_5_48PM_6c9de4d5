@@ -1,0 +1,357 @@
+Windows PowerShell 5.1
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS D:\Code\shelf> flutter analyze
+Resolving dependencies...
+Downloading packages...
+  archive 4.7.1 (4.8.3 available)
+  bidi 2.0.13 (3.0.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_ui 1.1.7 (1.1.8 available)
+  dart_jsonwebtoken 3.4.1 (3.4.2 available)
+  file_saver 0.7.0 (0.9.1 available)
+  flutter_cache_manager 3.5.0 (3.6.0 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  functions_client 2.7.1 (2.7.2 available)
+  google_fonts 6.3.3 (9.0.0 available)
+  google_sign_in_android 7.2.19 (7.2.20 available)
+  google_sign_in_ios 6.4.0 (6.4.1 available)
+  gotrue 2.27.3 (2.27.4 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.13.1 (4.14.0 available)
+  image_picker_android 0.8.13+25 (0.8.13+26 available)
+  jni 1.2.1 (1.3.0 available)
+  jni_flutter 1.1.0 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  lints 4.0.0 (6.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.11.1 (1.14.0 available)
+  native_toolchain_c 0.19.2 (0.19.7 available)
+  objective_c 9.5.0 (9.6.4 available)
+  package_info_plus 8.3.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.13.1 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  pdfium_dart 0.4.3 (0.4.5 available)
+  pdfium_flutter 0.4.3 (0.4.4 available)
+  pdfrx 2.13.1 (3.9.0 available)
+  pdfrx_engine 0.9.3 (0.11.0 available)
+  petitparser 7.0.2 (7.4.0 available)
+  postgrest 2.9.1 (2.9.2 available)
+  printing 5.15.1 (6.0.0 available)
+  qr 3.0.3 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  screen_retriever 0.2.2 (0.4.2 available)
+  share_plus 10.1.4 (13.3.1 available)
+  share_plus_platform_interface 5.0.2 (7.2.0 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.6 (2.4.8 available)
+  sqflite_android 2.4.6 (2.4.8 available)
+  sqflite_common 2.5.17 (2.5.19 available)
+  sqflite_platform_interface 2.4.4 (2.4.4+1 available)
+  supabase 2.16.5 (2.16.7 available)
+  supabase_flutter 2.18.3 (2.18.6 available)
+  synchronized 3.6.1+1 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.2 (2.4.4 available)
+  win32 5.15.0 (6.4.0 available)
+  window_manager 0.4.3 (0.7.2 available)
+  xml 7.0.1 (7.4.0 available)
+  yet_another_json_isolate 2.1.1 (2.1.2 available)
+Got dependencies!
+65 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing shelf...
+No issues found! (ran in 48.4s)
+PS D:\Code\shelf> flutter test test/desktop_session_test.dart test/desktop_tab_controller_test.dart test/desktop_tab_shell_test.dart test/pdf_view_math_test.dart test/desktop_pdf_toolbar_test.dart
+Resolving dependencies...
+Downloading packages...
+  archive 4.7.1 (4.8.3 available)
+  bidi 2.0.13 (3.0.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_ui 1.1.7 (1.1.8 available)
+  dart_jsonwebtoken 3.4.1 (3.4.2 available)
+  file_saver 0.7.0 (0.9.1 available)
+  flutter_cache_manager 3.5.0 (3.6.0 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  functions_client 2.7.1 (2.7.2 available)
+  google_fonts 6.3.3 (9.0.0 available)
+  google_sign_in_android 7.2.19 (7.2.20 available)
+  google_sign_in_ios 6.4.0 (6.4.1 available)
+  gotrue 2.27.3 (2.27.4 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.13.1 (4.14.0 available)
+  image_picker_android 0.8.13+25 (0.8.13+26 available)
+  jni 1.2.1 (1.3.0 available)
+  jni_flutter 1.1.0 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  lints 4.0.0 (6.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.11.1 (1.14.0 available)
+  native_toolchain_c 0.19.2 (0.19.7 available)
+  objective_c 9.5.0 (9.6.4 available)
+  package_info_plus 8.3.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.13.1 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  pdfium_dart 0.4.3 (0.4.5 available)
+  pdfium_flutter 0.4.3 (0.4.4 available)
+  pdfrx 2.13.1 (3.9.0 available)
+  pdfrx_engine 0.9.3 (0.11.0 available)
+  petitparser 7.0.2 (7.4.0 available)
+  postgrest 2.9.1 (2.9.2 available)
+  printing 5.15.1 (6.0.0 available)
+  qr 3.0.3 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  screen_retriever 0.2.2 (0.4.2 available)
+  share_plus 10.1.4 (13.3.1 available)
+  share_plus_platform_interface 5.0.2 (7.2.0 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.6 (2.4.8 available)
+  sqflite_android 2.4.6 (2.4.8 available)
+  sqflite_common 2.5.17 (2.5.19 available)
+  sqflite_platform_interface 2.4.4 (2.4.4+1 available)
+  supabase 2.16.5 (2.16.7 available)
+  supabase_flutter 2.18.3 (2.18.6 available)
+  synchronized 3.6.1+1 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.2 (2.4.4 available)
+  win32 5.15.0 (6.4.0 available)
+  window_manager 0.4.3 (0.7.2 available)
+  xml 7.0.1 (7.4.0 available)
+  yet_another_json_isolate 2.1.1 (2.1.2 available)
+Got dependencies!
+65 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:08 +80: D:/Code/shelf/test/desktop_tab_shell_test.dart: AppScaffold Escape & Alt+Left focus regression tests Escape works with an item selected and both Escape and Alt+Left work after clicking empty space
+
+Warning: A call to tap() with finder "Found 1 widget with key [<'empty-Room'>]: [
+  SizedBox-[<'empty-Room'>](width: Infinity, renderObject: RenderConstrainedBox#a6ce6),
+]" derived an Offset (Offset(550.0, 456.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderConstrainedBox#a6ce6
+The hit test result at that offset is: HitTestResult(RenderPointerListener#782d1@Offset(550.0, 360.0), RenderSemanticsGestureHandler#302cd@Offset(550.0, 360.0), RenderCustomPaint#bc9c7@Offset(550.0, 360.0), RenderRepaintBoundary#4502c@Offset(550.0, 360.0), RenderStack#d1145@Offset(550.0, 360.0), _RenderColoredBox#1272b@Offset(550.0, 360.0), RenderSemanticsAnnotations#dbaf0@Offset(550.0, 360.0), RenderSemanticsAnnotations#2d850@Offset(550.0, 360.0), RenderCustomMultiChildLayoutBox#00b17@Offset(550.0, 416.0), _RenderInkFeatures#517ff@Offset(550.0, 416.0), RenderPhysicalModel#978a5@Offset(550.0, 416.0), RenderSemanticsAnnotations#0c431@Offset(550.0, 416.0), RenderRepaintBoundary#47291@Offset(550.0, 416.0), RenderIgnorePointer#093b3@Offset(550.0, 416.0), RenderAnimatedOpacity#fd455@Offset(550.0, 416.0), RenderAnimatedOpacity#35743@Offset(550.0, 416.0), _RenderColoredBox#1569d@Offset(550.0, 416.0), RenderAnimatedOpacity#16470@Offset(550.0, 416.0), RenderIgnorePointer#e5f86@Offset(550.0, 416.0), RenderAnimatedOpacity#c482b@Offset(550.0, 416.0), RenderRepaintBoundary#d6564@Offset(550.0, 416.0), RenderSemanticsAnnotations#23e4e@Offset(550.0, 416.0), RenderOffstage#79d02@Offset(550.0, 416.0), RenderSemanticsAnnotations#7c979@Offset(550.0, 416.0), _RenderTheater#66684@Offset(550.0, 416.0), RenderAbsorbPointer#01e63@Offset(550.0, 416.0), RenderPointerListener#ebde3@Offset(550.0, 416.0), RenderIgnorePointer#9c53b@Offset(550.0, 416.0), RenderOffstage#3f0e0@Offset(550.0, 416.0), RenderStack#978d9@Offset(550.0, 416.0), RenderStack#5be1f@Offset(550.0, 416.0), RenderFlex#2870b@Offset(550.0, 456.0), _RenderInkFeatures#d56f0@Offset(550.0, 456.0), RenderPhysicalModel#7ab21@Offset(550.0, 456.0), RenderSemanticsAnnotations#c45cb@Offset(550.0, 456.0), RenderRepaintBoundary#dd89e@Offset(550.0, 456.0), RenderIgnorePointer#a5d48@Offset(550.0, 456.0), RenderAnimatedOpacity#f4a24@Offset(550.0, 456.0), RenderAnimatedOpacity#f178b@Offset(550.0, 456.0), _RenderColoredBox#1b27c@Offset(550.0, 456.0), RenderAnimatedOpacity#2b98c@Offset(550.0, 456.0), RenderIgnorePointer#22c25@Offset(550.0, 456.0), RenderAnimatedOpacity#57a7b@Offset(550.0, 456.0), RenderRepaintBoundary#81b8b@Offset(550.0, 456.0), RenderSemanticsAnnotations#100b5@Offset(550.0, 456.0), RenderOffstage#2891d@Offset(550.0, 456.0), RenderSemanticsAnnotations#b2dc0@Offset(550.0, 456.0), _RenderTheater#70fa1@Offset(550.0, 456.0), RenderAbsorbPointer#384df@Offset(550.0, 456.0), RenderPointerListener#292c1@Offset(550.0, 456.0), RenderSemanticsAnnotations#e6956@Offset(550.0, 456.0), RenderCustomPaint#240bb@Offset(550.0, 456.0), RenderSemanticsAnnotations#6846d@Offset(550.0, 456.0), RenderSemanticsAnnotations#be4d5@Offset(550.0, 456.0), RenderSemanticsAnnotations#86bb6@Offset(550.0, 456.0), RenderTapRegionSurface#17b33@Offset(550.0, 456.0), RenderSemanticsAnnotations#90767@Offset(550.0, 456.0), RenderSemanticsAnnotations#1d0fb@Offset(550.0, 456.0), HitTestEntry<HitTestTarget>#92059(_ReusableRenderView#30651), HitTestEntry<HitTestTarget>#96960(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure>.<anonymous closure> (file:///D:/Code/shelf/test/desktop_tab_shell_test.dart:1433:20)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+
+Warning: A call to tap() with finder "Found 1 widget with key [<'empty-Room'>]: [
+  SizedBox-[<'empty-Room'>](width: Infinity, renderObject: RenderConstrainedBox#859b9),
+]" derived an Offset (Offset(550.0, 456.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderConstrainedBox#859b9
+The hit test result at that offset is: HitTestResult(RenderPointerListener#bd9a7@Offset(550.0, 360.0), RenderSemanticsGestureHandler#da146@Offset(550.0, 360.0), RenderCustomPaint#ea1ad@Offset(550.0, 360.0), RenderRepaintBoundary#0c1ae@Offset(550.0, 360.0), RenderStack#8a6d8@Offset(550.0, 360.0), _RenderColoredBox#dbe32@Offset(550.0, 360.0), RenderSemanticsAnnotations#f2397@Offset(550.0, 360.0), RenderSemanticsAnnotations#db17e@Offset(550.0, 360.0), RenderCustomMultiChildLayoutBox#6ce75@Offset(550.0, 416.0), _RenderInkFeatures#46dd6@Offset(550.0, 416.0), RenderPhysicalModel#ef464@Offset(550.0, 416.0), RenderSemanticsAnnotations#e0da9@Offset(550.0, 416.0), RenderRepaintBoundary#848c9@Offset(550.0, 416.0), RenderIgnorePointer#b5977@Offset(550.0, 416.0), RenderAnimatedOpacity#f4cd5@Offset(550.0, 416.0), RenderAnimatedOpacity#f6300@Offset(550.0, 416.0), _RenderColoredBox#4b2ac@Offset(550.0, 416.0), RenderAnimatedOpacity#b8436@Offset(550.0, 416.0), RenderIgnorePointer#7e037@Offset(550.0, 416.0), RenderAnimatedOpacity#9dc5d@Offset(550.0, 416.0), RenderRepaintBoundary#43727@Offset(550.0, 416.0), RenderSemanticsAnnotations#4ff81@Offset(550.0, 416.0), RenderOffstage#59c6b@Offset(550.0, 416.0), RenderSemanticsAnnotations#95153@Offset(550.0, 416.0), _RenderTheater#66684@Offset(550.0, 416.0), RenderAbsorbPointer#01e63@Offset(550.0, 416.0), RenderPointerListener#ebde3@Offset(550.0, 416.0), RenderIgnorePointer#9c53b@Offset(550.0, 416.0), RenderOffstage#3f0e0@Offset(550.0, 416.0), RenderStack#978d9@Offset(550.0, 416.0), RenderStack#5be1f@Offset(550.0, 416.0), RenderFlex#2870b@Offset(550.0, 456.0), _RenderInkFeatures#d56f0@Offset(550.0, 456.0), RenderPhysicalModel#7ab21@Offset(550.0, 456.0), RenderSemanticsAnnotations#c45cb@Offset(550.0, 456.0), RenderRepaintBoundary#dd89e@Offset(550.0, 456.0), RenderIgnorePointer#a5d48@Offset(550.0, 456.0), RenderAnimatedOpacity#f4a24@Offset(550.0, 456.0), RenderAnimatedOpacity#f178b@Offset(550.0, 456.0), _RenderColoredBox#1b27c@Offset(550.0, 456.0), RenderAnimatedOpacity#2b98c@Offset(550.0, 456.0), RenderIgnorePointer#22c25@Offset(550.0, 456.0), RenderAnimatedOpacity#57a7b@Offset(550.0, 456.0), RenderRepaintBoundary#81b8b@Offset(550.0, 456.0), RenderSemanticsAnnotations#100b5@Offset(550.0, 456.0), RenderOffstage#2891d@Offset(550.0, 456.0), RenderSemanticsAnnotations#b2dc0@Offset(550.0, 456.0), _RenderTheater#70fa1@Offset(550.0, 456.0), RenderAbsorbPointer#384df@Offset(550.0, 456.0), RenderPointerListener#292c1@Offset(550.0, 456.0), RenderSemanticsAnnotations#e6956@Offset(550.0, 456.0), RenderCustomPaint#240bb@Offset(550.0, 456.0), RenderSemanticsAnnotations#6846d@Offset(550.0, 456.0), RenderSemanticsAnnotations#be4d5@Offset(550.0, 456.0), RenderSemanticsAnnotations#86bb6@Offset(550.0, 456.0), RenderTapRegionSurface#17b33@Offset(550.0, 456.0), RenderSemanticsAnnotations#90767@Offset(550.0, 456.0), RenderSemanticsAnnotations#1d0fb@Offset(550.0, 456.0), HitTestEntry<HitTestTarget>#46dce(_ReusableRenderView#30651), HitTestEntry<HitTestTarget>#e7267(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure>.<anonymous closure> (file:///D:/Code/shelf/test/desktop_tab_shell_test.dart:1443:20)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+00:08 +81: D:/Code/shelf/test/desktop_tab_shell_test.dart: AppScaffold Escape & Alt+Left focus regression tests Escape does not affect background Home route when PDF tab is active, and works after returning to Home
+
+Warning: A call to tap() with finder "Found 1 widget with key [<'empty-Room'>]: [
+  SizedBox-[<'empty-Room'>](width: Infinity, renderObject: RenderConstrainedBox#65d5c),
+]" derived an Offset (Offset(550.0, 456.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderConstrainedBox#65d5c
+The hit test result at that offset is: HitTestResult(RenderPointerListener#f68e7@Offset(550.0, 360.0), RenderSemanticsGestureHandler#31f46@Offset(550.0, 360.0), RenderCustomPaint#f82e9@Offset(550.0, 360.0), RenderRepaintBoundary#7e3d1@Offset(550.0, 360.0), RenderStack#22344@Offset(550.0, 360.0), _RenderColoredBox#4b3a8@Offset(550.0, 360.0), RenderSemanticsAnnotations#50dfc@Offset(550.0, 360.0), RenderSemanticsAnnotations#49bc2@Offset(550.0, 360.0), RenderCustomMultiChildLayoutBox#fa59e@Offset(550.0, 416.0), _RenderInkFeatures#5fe17@Offset(550.0, 416.0), RenderPhysicalModel#e7b37@Offset(550.0, 416.0), RenderSemanticsAnnotations#cc9ac@Offset(550.0, 416.0), RenderRepaintBoundary#43ac4@Offset(550.0, 416.0), RenderIgnorePointer#49fd5@Offset(550.0, 416.0), RenderAnimatedOpacity#0c229@Offset(550.0, 416.0), RenderAnimatedOpacity#c51e0@Offset(550.0, 416.0), _RenderColoredBox#b4ab4@Offset(550.0, 416.0), RenderAnimatedOpacity#d936f@Offset(550.0, 416.0), RenderIgnorePointer#26678@Offset(550.0, 416.0), RenderAnimatedOpacity#0fc88@Offset(550.0, 416.0), RenderRepaintBoundary#c05db@Offset(550.0, 416.0), RenderSemanticsAnnotations#946e7@Offset(550.0, 416.0), RenderOffstage#0fc5f@Offset(550.0, 416.0), RenderSemanticsAnnotations#55bbb@Offset(550.0, 416.0), _RenderTheater#a7078@Offset(550.0, 416.0), RenderAbsorbPointer#59fb8@Offset(550.0, 416.0), RenderPointerListener#a6924@Offset(550.0, 416.0), RenderIgnorePointer#540b2@Offset(550.0, 416.0), RenderOffstage#39d12@Offset(550.0, 416.0), RenderStack#5b2f3@Offset(550.0, 416.0), RenderStack#6de40@Offset(550.0, 416.0), RenderFlex#c7bf1@Offset(550.0, 456.0), _RenderInkFeatures#2525f@Offset(550.0, 456.0), RenderPhysicalModel#e115c@Offset(550.0, 456.0), RenderSemanticsAnnotations#c8b00@Offset(550.0, 456.0), RenderRepaintBoundary#661ee@Offset(550.0, 456.0), RenderIgnorePointer#4f289@Offset(550.0, 456.0), RenderAnimatedOpacity#a4de5@Offset(550.0, 456.0), RenderAnimatedOpacity#e7de3@Offset(550.0, 456.0), _RenderColoredBox#1a581@Offset(550.0, 456.0), RenderAnimatedOpacity#2159e@Offset(550.0, 456.0), RenderIgnorePointer#f2e1b@Offset(550.0, 456.0), RenderAnimatedOpacity#7d58f@Offset(550.0, 456.0), RenderRepaintBoundary#614a3@Offset(550.0, 456.0), RenderSemanticsAnnotations#11e54@Offset(550.0, 456.0), RenderOffstage#e986c@Offset(550.0, 456.0), RenderSemanticsAnnotations#615f0@Offset(550.0, 456.0), _RenderTheater#088a7@Offset(550.0, 456.0), RenderAbsorbPointer#95fa3@Offset(550.0, 456.0), RenderPointerListener#a3ab2@Offset(550.0, 456.0), RenderSemanticsAnnotations#4917f@Offset(550.0, 456.0), RenderCustomPaint#1bde7@Offset(550.0, 456.0), RenderSemanticsAnnotations#9685a@Offset(550.0, 456.0), RenderSemanticsAnnotations#418cf@Offset(550.0, 456.0), RenderSemanticsAnnotations#b0cee@Offset(550.0, 456.0), RenderTapRegionSurface#eaf19@Offset(550.0, 456.0), RenderSemanticsAnnotations#efda6@Offset(550.0, 456.0), RenderSemanticsAnnotations#26238@Offset(550.0, 456.0), HitTestEntry<HitTestTarget>#ba99f(_ReusableRenderView#30651), HitTestEntry<HitTestTarget>#a5b12(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure>.<anonymous closure> (file:///D:/Code/shelf/test/desktop_tab_shell_test.dart:1510:20)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+00:08 +86: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 desktop session restoration & close flow DesktopShell restores saved tabs, refreshes metadata, drops confirmed missing duplicates, and shows one dismissible notice
+[timing] session.load ms=11 found=true savedTabs=4
+[timing] session.restore ms=1 pdfTabs=3 active=pdf-2
+[timing] session.start totalMs=14 restoredPdfs=3 willVerify=true
+[timing] session.verify ms=2 docs=2 outcome=ok(updated=true,dropped=1)
+00:08 +87: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 desktop session restoration & close flow offline restore keeps all tabs with no notice, then deferred re-check drops only restored unavailable tabs
+[timing] session.load ms=0 found=true savedTabs=3
+[timing] session.restore ms=0 pdfTabs=2 active=pdf-2
+[timing] session.start totalMs=0 restoredPdfs=2 willVerify=true
+[timing] session.verify ms=2 docs=2 outcome=offline
+[timing] session.verify ms=0 docs=2 outcome=ok(updated=true,dropped=1)
+00:08 +88: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 desktop session restoration & close flow flushAndAllowClose captures pending silent state, prevents re-entrancy, and closes even when save fails
+[timing] session.save OK reason=close captureMs=0 saveMs=0 sigChars=377 writes=1 skipped=0
+[timing] session.close reason=close destroyActionMs=0 totalMs=1 writes=1 skipped=0
+[timing] session.save ERR reason=close captureMs=0 saveMs=0 sigChars=376 writes=0 skipped=0
+[timing] session.close reason=close destroyActionMs=0 totalMs=0 writes=0 skipped=0
+00:08 +89: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 desktop session restoration & close flow clearForSignOut wipes session and prevents dispose from re-writing it
+[timing] session.save OK reason=flushNow captureMs=0 saveMs=0 sigChars=378 writes=1 skipped=0
+00:08 +91: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 Stages A–C save coalescing & delayed closing feedback no-op restore skips unchanged saves on flush and clean verification
+[timing] session.load ms=0 found=true savedTabs=2
+[timing] session.restore ms=0 pdfTabs=1 active=pdf-1
+[timing] session.start totalMs=0 restoredPdfs=1 willVerify=true
+[timing] session.verify ms=0 docs=1 outcome=ok(updated=false,dropped=0)
+[timing] session.save SKIP_UNCHANGED reason=onInactive captureMs=0 skipped=1
+[timing] session.save SKIP_UNCHANGED reason=windowClose captureMs=0 skipped=2
+[timing] session.close reason=windowClose destroyActionMs=0 totalMs=0 writes=0 skipped=2
+00:08 +92: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 Stages A–C save coalescing & delayed closing feedback flushAndAllowClose coalesces behind in-flight save, ignores flushNow while closing, and persists latest state
+[timing] session.save OK reason=onInactive captureMs=0 saveMs=1 sigChars=381 writes=1 skipped=0
+[timing] session.save OK reason=windowClose captureMs=0 saveMs=0 sigChars=383 writes=2 skipped=0
+[timing] session.close reason=windowClose destroyActionMs=0 totalMs=0 writes=2 skipped=0
+00:08 +93: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 Stages A–C save coalescing & delayed closing feedback stalled in-flight write times out within budget without piling on another write and still closes
+[timing] session.save TIMEOUT reason=onInactive captureMs=0 saveMs=81 sigChars=379 writes=0 skipped=0
+[timing] session.save SKIP_STALLED reason=windowClose
+[timing] session.close reason=windowClose destroyActionMs=0 totalMs=82 writes=0 skipped=0
+00:09 +94: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 Stages A–C save coalescing & delayed closing feedback fast close never flashes Saving session notice while slow close shows accessible notice and hides on completion
+[timing] session.load ms=11 found=false savedTabs=0
+[timing] session.start totalMs=11 restoredPdfs=0 willVerify=false
+[timing] session.save OK reason=windowClose captureMs=0 saveMs=0 sigChars=376 writes=1 skipped=0
+[timing] session.close reason=windowClose destroyActionMs=0 totalMs=0 writes=1 skipped=0
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'session-saving-notice'>]: []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///D:/Code/shelf/test/desktop_tab_shell_test.dart:2359:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///D:/Code/shelf/test/desktop_tab_shell_test.dart line 2359
+The test description was:
+  fast close never flashes Saving session notice while slow close shows accessible notice and hides
+  on completion
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:09 +94 -1: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 Stages A–C save coalescing & delayed closing feedback fast close never flashes Saving session notice while slow close shows accessible notice and hides on completion [E]
+  Test failed. See exception logs above.
+  The test description was: fast close never flashes Saving session notice while slow close shows accessible notice and hides on completion
+
+
+To run this test again: C:\dev\flutter\bin\cache\dart-sdk\bin\dart.exe test D:/Code/shelf/test/desktop_tab_shell_test.dart -p vm --plain-name "W6 Stages A–C save coalescing & delayed closing feedback fast close never flashes Saving session notice while slow close shows accessible notice and hides on completion"
+00:09 +94 -1: D:/Code/shelf/test/desktop_tab_shell_test.dart: W6 Stages A–C save coalescing & delayed closing feedback unmounting DesktopShell with owned coordinator disposes cleanly without ValueNotifier errors
+[timing] session.load ms=6 found=false savedTabs=0
+[timing] session.start totalMs=6 restoredPdfs=0 willVerify=false
+00:09 +95 -1: Some tests failed.
+PS D:\Code\shelf> flutter build windows --dart-define=SHELF_TIMING=true
+Resolving dependencies...
+Downloading packages...
+  archive 4.7.1 (4.8.3 available)
+  bidi 2.0.13 (3.0.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_ui 1.1.7 (1.1.8 available)
+  dart_jsonwebtoken 3.4.1 (3.4.2 available)
+  file_saver 0.7.0 (0.9.1 available)
+  flutter_cache_manager 3.5.0 (3.6.0 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  functions_client 2.7.1 (2.7.2 available)
+  google_fonts 6.3.3 (9.0.0 available)
+  google_sign_in_android 7.2.19 (7.2.20 available)
+  google_sign_in_ios 6.4.0 (6.4.1 available)
+  gotrue 2.27.3 (2.27.4 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.13.1 (4.14.0 available)
+  image_picker_android 0.8.13+25 (0.8.13+26 available)
+  jni 1.2.1 (1.3.0 available)
+  jni_flutter 1.1.0 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  lints 4.0.0 (6.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.11.1 (1.14.0 available)
+  native_toolchain_c 0.19.2 (0.19.7 available)
+  objective_c 9.5.0 (9.6.4 available)
+  package_info_plus 8.3.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.13.1 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  pdfium_dart 0.4.3 (0.4.5 available)
+  pdfium_flutter 0.4.3 (0.4.4 available)
+  pdfrx 2.13.1 (3.9.0 available)
+  pdfrx_engine 0.9.3 (0.11.0 available)
+  petitparser 7.0.2 (7.4.0 available)
+  postgrest 2.9.1 (2.9.2 available)
+  printing 5.15.1 (6.0.0 available)
+  qr 3.0.3 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  screen_retriever 0.2.2 (0.4.2 available)
+  share_plus 10.1.4 (13.3.1 available)
+  share_plus_platform_interface 5.0.2 (7.2.0 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.6 (2.4.8 available)
+  sqflite_android 2.4.6 (2.4.8 available)
+  sqflite_common 2.5.17 (2.5.19 available)
+  sqflite_platform_interface 2.4.4 (2.4.4+1 available)
+  supabase 2.16.5 (2.16.7 available)
+  supabase_flutter 2.18.3 (2.18.6 available)
+  synchronized 3.6.1+1 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.2 (2.4.4 available)
+  win32 5.15.0 (6.4.0 available)
+  window_manager 0.4.3 (0.7.2 available)
+  xml 7.0.1 (7.4.0 available)
+  yet_another_json_isolate 2.1.1 (2.1.2 available)
+Got dependencies!
+65 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Building Windows application...                                    52.1s
+✓ Built build\windows\x64\runner\Release\Shelf.exe
+PS D:\Code\shelf>

@@ -115,6 +115,7 @@ class _DesktopShellState extends State<DesktopShell> {
 
   int? _unavailableNoticeCount;
   Timer? _unavailableNoticeTimer;
+  bool _showSavingNotice = false;
 
   bool get _isWindows => widget.isWindows ?? PlatformSupport.isWindows;
 
@@ -148,18 +149,30 @@ class _DesktopShellState extends State<DesktopShell> {
     final coordinator = _coordinator;
     if (coordinator == null) return;
 
+    _showSavingNotice = coordinator.showClosingIndicator.value;
+    coordinator.showClosingIndicator.addListener(_onClosingIndicatorChanged);
     _lifecycleListener = AppLifecycleListener(
       onResume: coordinator.onWindowResumedOrFocused,
-      onInactive: () => unawaited(coordinator.flushNow()),
-      onHide: () => unawaited(coordinator.flushNow()),
-      onDetach: () => unawaited(coordinator.flushNow()),
+      onInactive: () => unawaited(coordinator.flushNow(reason: 'onInactive')),
+      onHide: () => unawaited(coordinator.flushNow(reason: 'onHide')),
+      onDetach: () => unawaited(coordinator.flushNow(reason: 'onDetach')),
     );
-    widget.onRegisterWindowCloseHandler?.call(coordinator.flushAndAllowClose);
+    widget.onRegisterWindowCloseHandler?.call(
+      () => coordinator.flushAndAllowClose(reason: 'windowClose'),
+    );
     widget.onRegisterWindowFocusHandler
         ?.call(coordinator.onWindowResumedOrFocused);
     _windowHooksRegistered = true;
 
     unawaited(coordinator.start());
+  }
+
+  void _onClosingIndicatorChanged() {
+    final next = _coordinator?.showClosingIndicator.value ?? false;
+    if (!mounted || _showSavingNotice == next) return;
+    setState(() {
+      _showSavingNotice = next;
+    });
   }
 
   void _showUnavailableDocumentsNotice(int droppedCount) {
@@ -203,6 +216,9 @@ class _DesktopShellState extends State<DesktopShell> {
     }
     _lifecycleListener?.dispose();
     _lifecycleListener = null;
+    _coordinator?.showClosingIndicator.removeListener(
+      _onClosingIndicatorChanged,
+    );
     if (_ownsCoordinator) {
       _coordinator?.dispose();
     }
@@ -382,6 +398,7 @@ class _DesktopShellState extends State<DesktopShell> {
           final coordinator = _coordinator;
           if (coordinator != null) {
             await coordinator.flushAndAllowClose(
+              reason: 'ctrlW',
               exitAction: widget.onExitRequested,
             );
           } else {
@@ -546,6 +563,58 @@ class _DesktopShellState extends State<DesktopShell> {
                                   onPressed: _dismissUnavailableNotice,
                                 ),
                               ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_showSavingNotice)
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 16,
+                      child: IgnorePointer(
+                        ignoring: true,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Semantics(
+                            liveRegion: true,
+                            label: 'Saving session',
+                            child: Material(
+                              key: const ValueKey('session-saving-notice'),
+                              elevation: 4,
+                              color: context.colors.surface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                side: BorderSide(color: context.colors.border),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: context.colors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      'Saving session…',
+                                      style: TextStyle(
+                                        color: context.colors.textPrimary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),

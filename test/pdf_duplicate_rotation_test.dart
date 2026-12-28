@@ -39,14 +39,64 @@ List<int> _buildMinimalPdf({double width = 300, double height = 600}) {
   return utf8.encode(buffer.toString());
 }
 
+String? _resolveLocalPdfiumPath() {
+  final envPath = Platform.environment['PDFIUM_PATH'];
+  if (envPath != null && envPath.isNotEmpty) {
+    final envFile = File(envPath);
+    if (envFile.existsSync()) {
+      return envFile.absolute.path;
+    }
+  }
+
+  final sep = Platform.pathSeparator;
+  final candidates = <String>[
+    if (Platform.isWindows) ...[
+      'build${sep}windows${sep}x64${sep}runner${sep}Release${sep}pdfium.dll',
+      'build${sep}windows${sep}x64${sep}runner${sep}Profile${sep}pdfium.dll',
+      'build${sep}windows${sep}x64${sep}runner${sep}Debug${sep}pdfium.dll',
+    ],
+  ];
+
+  for (final path in candidates) {
+    final file = File(path);
+    if (file.existsSync()) {
+      return file.absolute.path;
+    }
+  }
+
+  // Fallback: check Dart native-assets hook cache (populated by `flutter pub get`).
+  final hookFileName = Platform.isWindows
+      ? 'pdfium.dll'
+      : Platform.isMacOS
+          ? 'libpdfium.dylib'
+          : 'libpdfium.so';
+  final hooksDir = Directory(
+    '.dart_tool${sep}hooks_runner${sep}shared${sep}pdfium_dart${sep}build',
+  );
+  if (hooksDir.existsSync()) {
+    for (final entity in hooksDir.listSync(recursive: true)) {
+      if (entity is File &&
+          entity.path.toLowerCase().endsWith('$sep$hookFileName')) {
+        return entity.absolute.path;
+      }
+    }
+  }
+
+  return null;
+}
+
 void main() {
   late Directory tempDir;
   late File pdfFile;
+  final resolvedPdfiumPath = _resolveLocalPdfiumPath();
 
   const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
 
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
+    if (resolvedPdfiumPath != null) {
+      Pdfrx.pdfiumModulePath = resolvedPdfiumPath;
+    }
   });
 
   setUp(() async {
@@ -184,5 +234,8 @@ void main() {
       expect(docB.pages[0].width, greaterThan(docB.pages[0].height));
       await docB.dispose();
     },
+    skip: resolvedPdfiumPath == null
+        ? 'No local PDFium binary found (run `flutter build windows` or set PDFIUM_PATH).'
+        : false,
   );
 }

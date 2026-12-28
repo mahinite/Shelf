@@ -2099,6 +2099,354 @@ void main() {
       expect(registeredFocus, isFalse);
     });
   });
+
+  group('W6 Stages A–C save coalescing & delayed closing feedback', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test(
+        'no-op restore skips unchanged saves on flush and clean verification',
+        () async {
+      final doc = _makeDoc('doc-clean', 'Clean.pdf');
+      final initial = DesktopSessionSnapshot.fromTabs(
+        userId: 'u-noop',
+        tabs: [
+          const DesktopTab.home(id: 'home'),
+          DesktopTab.pdf(
+            id: 'pdf-1',
+            document: doc,
+            pdfState: const PdfReadingState(page: 2, rotationQuarterTurns: 1),
+          ),
+        ],
+        activeTabId: 'pdf-1',
+        savedAt: DateTime.utc(2026, 1, 1, 8, 0),
+      );
+
+      final store = _ControlledSaveStore(initialSnapshot: initial);
+      final bus = LibraryRefreshBus();
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      addTearDown(bus.dispose);
+
+      int destroyCalls = 0;
+      final coordinator = DesktopSessionCoordinator(
+        userId: 'u-noop',
+        controller: controller,
+        store: store,
+        refreshBus: bus,
+        verifyDocuments: (_) async => [doc],
+        allowWindowDestroy: () async => destroyCalls++,
+        isAuthSessionActive: () => true,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.start();
+      await pumpEventQueue();
+
+      expect(store.saveCalls, equals(0));
+      expect(coordinator.saveWriteCount, equals(0));
+
+      await coordinator.flushNow(reason: 'onInactive');
+      expect(store.saveCalls, equals(0));
+      expect(coordinator.skippedSaveCount, equals(1));
+
+      await coordinator.flushAndAllowClose(reason: 'windowClose');
+      expect(destroyCalls, equals(1));
+      expect(store.saveCalls, equals(0));
+      expect(coordinator.saveWriteCount, equals(0));
+      expect(coordinator.skippedSaveCount, equals(2));
+    });
+
+    test(
+        'flushAndAllowClose coalesces behind in-flight save, ignores flushNow while closing, and persists latest state',
+        () async {
+      final firstWrite = Completer<void>();
+      final store = _ControlledSaveStore(
+        onSave: (callIndex, _) async {
+          if (callIndex == 1) {
+            await firstWrite.future;
+          }
+        },
+      );
+      final bus = LibraryRefreshBus();
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      addTearDown(bus.dispose);
+
+      final tab = controller.openPdf(_makeDoc('d-c', 'Coalesce.pdf'));
+      controller.updatePdfState(tab.id, (s) => s.copyWith(page: 2));
+
+      int destroyCalls = 0;
+      final coordinator = DesktopSessionCoordinator(
+        userId: 'u-coalesce',
+        controller: controller,
+        store: store,
+        refreshBus: bus,
+        saveTimeout: const Duration(seconds: 2),
+        allowWindowDestroy: () async => destroyCalls++,
+        isAuthSessionActive: () => true,
+      );
+      addTearDown(coordinator.dispose);
+
+      // Kick off slow in-flight save #1 (page 2).
+      final firstFlush = coordinator.flushNow(reason: 'onInactive');
+      await pumpEventQueue();
+      expect(store.saveCalls, equals(1));
+      expect(store.maxConcurrentSaves, equals(1));
+
+      // User scrolls to page 9 and hits Close while save #1 is still running.
+      controller.updatePdfState(
+        tab.id,
+        (s) => s.copyWith(page: 9, scrollY: 420.0),
+        notify: false,
+      );
+      final closeFuture = coordinator.flushAndAllowClose(reason: 'windowClose');
+      // Lifecycle event during close must be ignored.
+      await coordinator.flushNow(reason: 'onHide');
+      await pumpEventQueue();
+
+      // Still only write #1 in flight; window has not closed yet.
+      expect(store.saveCalls, equals(1));
+      expect(store.maxConcurrentSaves, equals(1));
+      expect(destroyCalls, equals(0));
+
+      // Release write #1 -> close performs one final write (#2) with page 9.
+      firstWrite.complete();
+      await Future.wait([firstFlush, closeFuture]);
+
+      expect(store.maxConcurrentSaves, equals(1));
+      expect(store.saveCalls, equals(2));
+      expect(destroyCalls, equals(1));
+      expect(store.lastSaved?.tabs[1].pdfState?.page, equals(9));
+      expect(store.lastSaved?.tabs[1].pdfState?.scrollY, equals(420.0));
+    });
+
+    test(
+        'stalled in-flight write times out within budget without piling on another write and still closes',
+        () async {
+      final stalled = Completer<void>();
+      addTearDown(() {
+        if (!stalled.isCompleted) stalled.complete();
+      });
+      final store = _ControlledSaveStore(
+        onSave: (_, __) => stalled.future,
+      );
+      final bus = LibraryRefreshBus();
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      addTearDown(bus.dispose);
+
+      final tab = controller.openPdf(_makeDoc('d-stall', 'Stall.pdf'));
+      final errors = <Object>[];
+      int destroyCalls = 0;
+
+      final coordinator = DesktopSessionCoordinator(
+        userId: 'u-stall',
+        controller: controller,
+        store: store,
+        refreshBus: bus,
+        saveTimeout: const Duration(milliseconds: 80),
+        closingFeedbackDelay: const Duration(milliseconds: 20),
+        allowWindowDestroy: () async => destroyCalls++,
+        isAuthSessionActive: () => true,
+        logError: (error, _) => errors.add(error),
+      );
+      addTearDown(coordinator.dispose);
+
+      // Start write #1 which never settles.
+      final firstFlush = coordinator.flushNow(reason: 'onInactive');
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await firstFlush;
+
+      expect(store.saveCalls, equals(1));
+      expect(errors.length, equals(1));
+      expect(errors.single, isA<TimeoutException>());
+
+      // Mutate and close while write #1 is STILL hung -> must NOT issue write #2.
+      controller.updatePdfState(tab.id, (s) => s.copyWith(page: 12));
+      await coordinator.flushAndAllowClose(reason: 'windowClose');
+
+      expect(store.saveCalls, equals(1));
+      expect(store.maxConcurrentSaves, equals(1));
+      expect(destroyCalls, equals(1));
+    });
+
+    testWidgets(
+        'fast close never flashes Saving session notice while slow close shows accessible notice and hides on completion',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+
+      // 1. Fast close completes before delay -> overlay never appears.
+      final fastController = DesktopTabController();
+      addTearDown(fastController.dispose);
+      fastController.openPdf(_makeDoc('d-fast', 'Fast.pdf'));
+      final fastStore = _ControlledSaveStore();
+      final fastBus = LibraryRefreshBus();
+      addTearDown(fastBus.dispose);
+      int fastDestroyCalls = 0;
+      final fastCoordinator = DesktopSessionCoordinator(
+        userId: 'u-fast',
+        controller: fastController,
+        store: fastStore,
+        refreshBus: fastBus,
+        closingFeedbackDelay: const Duration(milliseconds: 150),
+        allowWindowDestroy: () async => fastDestroyCalls++,
+        isAuthSessionActive: () => true,
+      );
+      addTearDown(fastCoordinator.dispose);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            key: const ValueKey('fast-shell'),
+            controller: fastController,
+            sessionCoordinator: fastCoordinator,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home'),
+            pdfBuilder: (_, t) => Text('PDF:${t.title}'),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await fastCoordinator.flushAndAllowClose(reason: 'windowClose');
+      await tester.pump();
+      expect(fastDestroyCalls, equals(1));
+      expect(find.byKey(const ValueKey('session-saving-notice')), findsNothing);
+
+      // 2. Slow close exceeding delay shows accessible notice, then clears on finish.
+      final slowWrite = Completer<void>();
+      final slowStore = _ControlledSaveStore(
+        onSave: (_, __) => slowWrite.future,
+      );
+      final slowBus = LibraryRefreshBus();
+      addTearDown(slowBus.dispose);
+      final slowController = DesktopTabController();
+      addTearDown(slowController.dispose);
+      slowController.openPdf(_makeDoc('d-slow', 'Slow.pdf'));
+      int slowDestroyCalls = 0;
+      final slowCoordinator = DesktopSessionCoordinator(
+        userId: 'u-slow',
+        controller: slowController,
+        store: slowStore,
+        refreshBus: slowBus,
+        closingFeedbackDelay: const Duration(milliseconds: 100),
+        saveTimeout: const Duration(seconds: 2),
+        allowWindowDestroy: () async => slowDestroyCalls++,
+        isAuthSessionActive: () => true,
+      );
+      addTearDown(slowCoordinator.dispose);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            key: const ValueKey('slow-shell'),
+            controller: slowController,
+            sessionCoordinator: slowCoordinator,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home'),
+            pdfBuilder: (_, t) => Text('PDF:${t.title}'),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final closeFuture =
+          slowCoordinator.flushAndAllowClose(reason: 'windowClose');
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(find.byKey(const ValueKey('session-saving-notice')), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(
+        find.byKey(const ValueKey('session-saving-notice')),
+        findsOneWidget,
+      );
+      expect(find.text('Saving session…'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.liveRegion == true &&
+              w.properties.label == 'Saving session',
+        ),
+        findsOneWidget,
+      );
+
+      slowWrite.complete();
+      await closeFuture;
+      await tester.pump();
+      expect(slowDestroyCalls, equals(1));
+      expect(find.byKey(const ValueKey('session-saving-notice')), findsNothing);
+    });
+
+    testWidgets(
+        'unmounting DesktopShell with owned coordinator disposes cleanly without ValueNotifier errors',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final store = _ControlledSaveStore();
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            userId: 'u-dispose',
+            sessionStore: store,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Simulate sign-out removing DesktopShell from the tree.
+      await tester.pumpWidget(_wrapApp(home: const Text('Signed Out')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Signed Out'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+class _ControlledSaveStore extends DesktopSessionStore {
+  _ControlledSaveStore({
+    this.initialSnapshot,
+    this.onSave,
+  });
+
+  final DesktopSessionSnapshot? initialSnapshot;
+  final Future<void> Function(int callIndex, DesktopSessionSnapshot snapshot)?
+      onSave;
+
+  int saveCalls = 0;
+  int _activeSaves = 0;
+  int maxConcurrentSaves = 0;
+  DesktopSessionSnapshot? lastSaved;
+
+  @override
+  Future<DesktopSessionSnapshot?> load(String userId) async =>
+      lastSaved ?? initialSnapshot;
+
+  @override
+  Future<void> save(DesktopSessionSnapshot snapshot) async {
+    saveCalls++;
+    final callIndex = saveCalls;
+    _activeSaves++;
+    if (_activeSaves > maxConcurrentSaves) {
+      maxConcurrentSaves = _activeSaves;
+    }
+    lastSaved = snapshot;
+    try {
+      await onSave?.call(callIndex, snapshot);
+    } finally {
+      _activeSaves--;
+    }
+  }
+
+  @override
+  Future<void> clear(String userId) async {
+    lastSaved = null;
+  }
 }
 
 class _ThrowingSaveStore extends DesktopSessionStore {
