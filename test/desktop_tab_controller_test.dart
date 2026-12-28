@@ -123,7 +123,8 @@ void main() {
         tabA.id,
         (s) => s.copyWith(
           page: 12,
-          fitMode: PdfFitMode.custom,
+          fitMode: PdfFitMode.fitPage,
+          isManualZoom: true,
           zoom: 1.75,
           scrollX: 40.0,
           scrollY: 320.0,
@@ -144,7 +145,8 @@ void main() {
       final stateB = controller.tabById(tabB.id)!.pdfState!;
 
       expect(stateA.page, equals(12));
-      expect(stateA.fitMode, equals(PdfFitMode.custom));
+      expect(stateA.fitMode, equals(PdfFitMode.fitPage));
+      expect(stateA.isManualZoom, isTrue);
       expect(stateA.zoom, equals(1.75));
       expect(stateA.scrollX, equals(40.0));
       expect(stateA.scrollY, equals(320.0));
@@ -553,7 +555,8 @@ void main() {
         second.id,
         (s) => s.copyWith(
           page: 3,
-          fitMode: PdfFitMode.custom,
+          fitMode: PdfFitMode.fitWidth,
+          isManualZoom: true,
           zoom: 2.0,
           scrollY: 88.0,
           rotationQuarterTurns: 3,
@@ -632,6 +635,158 @@ void main() {
         latest.title,
         equals('Doc ${DesktopTabController.maxClosedHistory + 5}.pdf'),
       );
+    });
+  });
+
+  group('W5 silent sync and pre-close snapshot lifecycle', () {
+    test('updatePdfState with notify: false updates state without notifying',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tab = controller.openPdf(_makeDoc(id: 'd-silent', title: 'S.pdf'));
+
+      int notifications = 0;
+      controller.addListener(() => notifications++);
+
+      final changed = controller.updatePdfState(
+        tab.id,
+        (s) => s.copyWith(
+          page: 7,
+          fitMode: PdfFitMode.fitWidth,
+          isManualZoom: true,
+          zoom: 1.5,
+          scrollY: 420.0,
+          rotationQuarterTurns: 2,
+        ),
+        notify: false,
+      );
+
+      expect(changed, isTrue);
+      expect(notifications, equals(0));
+      final updated = controller.tabById(tab.id)!.pdfState!;
+      expect(updated.page, equals(7));
+      expect(updated.fitMode, equals(PdfFitMode.fitWidth));
+      expect(updated.isManualZoom, isTrue);
+      expect(updated.zoom, equals(1.5));
+      expect(updated.scrollY, equals(420.0));
+      expect(updated.rotationQuarterTurns, equals(2));
+    });
+
+    test(
+        'closeTab captures provider while tab and provider are registered, then removes both',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tab = controller.openPdf(_makeDoc(id: 'd-snap', title: 'Snap.pdf'));
+      controller.updatePdfState(
+        tab.id,
+        (s) => s.copyWith(page: 2, scrollY: 40.0),
+        notify: false,
+      );
+
+      bool sawTabDuringCapture = false;
+      bool sawProviderDuringCapture = false;
+      const pendingState = PdfReadingState(
+        page: 14,
+        fitMode: PdfFitMode.fitWidth,
+        isManualZoom: true,
+        zoom: 1.25,
+        scrollX: 18.0,
+        scrollY: 912.5,
+        rotationQuarterTurns: 3,
+      );
+
+      PdfReadingState? provider() {
+        sawTabDuringCapture = controller.tabById(tab.id) != null;
+        sawProviderDuringCapture =
+            controller.hasPdfStateSnapshotProvider(tab.id);
+        return pendingState;
+      }
+
+      controller.registerPdfStateSnapshotProvider(tab.id, provider);
+      expect(controller.hasPdfStateSnapshotProvider(tab.id), isTrue);
+
+      bool sawRemovedOnNotify = false;
+      controller.addListener(() {
+        sawRemovedOnNotify = controller.tabById(tab.id) == null &&
+            !controller.hasPdfStateSnapshotProvider(tab.id);
+      });
+
+      expect(controller.closeTab(tab.id), isTrue);
+      expect(sawTabDuringCapture, isTrue);
+      expect(sawProviderDuringCapture, isTrue);
+      expect(sawRemovedOnNotify, isTrue);
+      expect(controller.hasPdfStateSnapshotProvider(tab.id), isFalse);
+
+      final reopened = controller.reopenLastClosedTab()!;
+      expect(reopened.id, isNot(equals(tab.id)));
+      expect(reopened.pdfState, equals(pendingState));
+    });
+
+    test('null snapshot preserves prior valid reading state on close', () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tab = controller.openPdf(_makeDoc(id: 'd-null', title: 'Null.pdf'));
+      const valid = PdfReadingState(
+        page: 6,
+        fitMode: PdfFitMode.fitWidth,
+        zoom: 1.4,
+        scrollY: 220.0,
+        rotationQuarterTurns: 1,
+      );
+      controller.updatePdfState(tab.id, (_) => valid, notify: false);
+      controller.registerPdfStateSnapshotProvider(tab.id, () => null);
+
+      expect(controller.closeTab(tab.id), isTrue);
+      final reopened = controller.reopenLastClosedTab()!;
+      expect(reopened.pdfState, equals(valid));
+    });
+
+    test(
+        'stale unregister does not remove a newer provider registered for the same tab ID',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tab = controller.openPdf(_makeDoc(id: 'd-id', title: 'Id.pdf'));
+
+      PdfReadingState? oldProvider() => const PdfReadingState(page: 2);
+      PdfReadingState? newProvider() => const PdfReadingState(page: 9);
+
+      controller.registerPdfStateSnapshotProvider(tab.id, oldProvider);
+      controller.registerPdfStateSnapshotProvider(tab.id, newProvider);
+      controller.unregisterPdfStateSnapshotProvider(tab.id, oldProvider);
+
+      expect(controller.hasPdfStateSnapshotProvider(tab.id), isTrue);
+      expect(controller.closeTab(tab.id), isTrue);
+      final reopened = controller.reopenLastClosedTab()!;
+      expect(reopened.pdfState?.page, equals(9));
+    });
+
+    test('ignores registration for missing or non-PDF tabs and clears on dispose',
+        () {
+      final controller = DesktopTabController();
+      final settings = controller.openSettings();
+      PdfReadingState? provider() => const PdfReadingState(page: 3);
+
+      controller.registerPdfStateSnapshotProvider(
+        DesktopTabController.homeTabId,
+        provider,
+      );
+      controller.registerPdfStateSnapshotProvider(settings.id, provider);
+      controller.registerPdfStateSnapshotProvider('missing-tab', provider);
+      expect(
+        controller.hasPdfStateSnapshotProvider(DesktopTabController.homeTabId),
+        isFalse,
+      );
+      expect(controller.hasPdfStateSnapshotProvider(settings.id), isFalse);
+      expect(controller.hasPdfStateSnapshotProvider('missing-tab'), isFalse);
+
+      final pdf = controller.openPdf(_makeDoc(id: 'd-disp', title: 'D.pdf'));
+      controller.registerPdfStateSnapshotProvider(pdf.id, provider);
+      expect(controller.hasPdfStateSnapshotProvider(pdf.id), isTrue);
+
+      controller.dispose();
+      expect(controller.hasPdfStateSnapshotProvider(pdf.id), isFalse);
     });
   });
 }

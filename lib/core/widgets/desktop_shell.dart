@@ -291,6 +291,17 @@ class _DesktopShellState extends State<DesktopShell> {
           document: tab.document!,
           roomCreatedBy: tab.roomCreatedBy ?? '',
           embeddedInTab: true,
+          tabId: tab.id,
+          initialPdfState: tab.pdfState,
+          onPdfStateChanged: (nextState) => _controller.updatePdfState(
+            tab.id,
+            (_) => nextState,
+            notify: false,
+          ),
+          registerSnapshotProvider: (tabId, provider) =>
+              _controller.registerPdfStateSnapshotProvider(tabId, provider),
+          unregisterSnapshotProvider: (tabId, provider) =>
+              _controller.unregisterPdfStateSnapshotProvider(tabId, provider),
         );
       case DesktopTabKind.settings:
         return Navigator(

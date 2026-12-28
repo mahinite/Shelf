@@ -25,6 +25,14 @@ class _ClosedTabEntry {
   final int originalIndex;
 }
 
+/// Synchronous, read-only callback returning the latest valid [PdfReadingState]
+/// for a mounted PDF tab right before [DesktopTabController.closeTab] captures
+/// the tab into closed-tab history.
+///
+/// Must never mutate controller state, emit notifications, or retain widget or
+/// controller references inside the returned state object.
+typedef PdfStateSnapshotProvider = PdfReadingState? Function();
+
 class DesktopTabController extends ChangeNotifier {
   DesktopTabController()
       : _tabs = <DesktopTab>[const DesktopTab.home(id: homeTabId)],
@@ -40,6 +48,8 @@ class DesktopTabController extends ChangeNotifier {
 
   final List<DesktopTab> _tabs;
   final List<_ClosedTabEntry> _closedHistory = <_ClosedTabEntry>[];
+  final Map<String, PdfStateSnapshotProvider> _pdfStateSnapshotProviders =
+      <String, PdfStateSnapshotProvider>{};
   String _activeTabId;
   int _nextPdfTabSequence = 1;
 
@@ -166,22 +176,73 @@ class DesktopTabController extends ChangeNotifier {
     return activateTab(_tabs[index].id);
   }
 
+  /// Registers a synchronous pre-close snapshot [provider] for an existing PDF
+  /// tab. Ignored for missing or non-PDF tabs.
+  void registerPdfStateSnapshotProvider(
+    String tabId,
+    PdfStateSnapshotProvider provider,
+  ) {
+    final tab = tabById(tabId);
+    if (tab == null || !tab.isPdf) return;
+    _pdfStateSnapshotProviders[tabId] = provider;
+  }
+
+  /// Unregisters [provider] only if it is still the active entry for [tabId].
+  ///
+  /// Uses [identical] so a delayed `dispose()` from an older widget instance
+  /// never removes a newer provider registered for the same [tabId].
+  void unregisterPdfStateSnapshotProvider(
+    String tabId,
+    PdfStateSnapshotProvider provider,
+  ) {
+    if (identical(_pdfStateSnapshotProviders[tabId], provider)) {
+      _pdfStateSnapshotProviders.remove(tabId);
+    }
+  }
+
+  @visibleForTesting
+  bool hasPdfStateSnapshotProvider(String tabId) =>
+      _pdfStateSnapshotProviders.containsKey(tabId);
+
+  @override
+  void dispose() {
+    _pdfStateSnapshotProviders.clear();
+    super.dispose();
+  }
+
   /// Closes the tab identified by [tabId].
   ///
   /// Home cannot be closed and is never recorded in closed-tab history.
-  /// Closing the active tab selects its immediate left neighbor. Closing an
-  /// inactive tab preserves the active tab. Closed tabs are pushed onto the
-  /// bounded in-memory history stack for [reopenLastClosedTab]. Returns `true`
-  /// if a tab was closed.
+  /// For PDF tabs, synchronously captures the latest valid [PdfReadingState]
+  /// from any registered [PdfStateSnapshotProvider] while both the tab and
+  /// provider are still registered, then removes both before appending the
+  /// immutable snapshot to closed-tab history. Closing the active tab selects
+  /// its immediate left neighbor. Closing an inactive tab preserves the active
+  /// tab. Returns `true` if a tab was closed.
   bool closeTab(String tabId) {
     final index = indexOfTab(tabId);
     if (index <= 0) return false; // Missing (-1) or pinned Home (0).
 
     final closingActive = _activeTabId == tabId;
-    final removed = _tabs.removeAt(index);
+    var tabToClose = _tabs[index];
+    final provider = _pdfStateSnapshotProviders[tabId];
 
+    // 1. Capture synchronously while tab AND provider are still registered.
+    //    Contract: provider() must be synchronous and read-only (no mutations).
+    if (tabToClose.isPdf && provider != null) {
+      final latestState = provider();
+      if (latestState != null && latestState != tabToClose.pdfState) {
+        tabToClose = tabToClose.copyWith(pdfState: latestState);
+      }
+    }
+
+    // 2. Remove the tab and its snapshot provider AFTER capture finishes.
+    _tabs.removeAt(index);
+    _pdfStateSnapshotProviders.remove(tabId);
+
+    // 3. Save the captured immutable snapshot in closed-tab history.
     _closedHistory.add(
-      _ClosedTabEntry(tab: removed, originalIndex: index),
+      _ClosedTabEntry(tab: tabToClose, originalIndex: index),
     );
     if (_closedHistory.length > maxClosedHistory) {
       _closedHistory.removeAt(0);
@@ -267,12 +328,15 @@ class DesktopTabController extends ChangeNotifier {
   /// Updates the runtime [PdfReadingState] of the PDF tab identified by [tabId].
   ///
   /// Leaves other tabs (including duplicates of the same document) untouched.
-  /// Returns `false` without notifying if [tabId] is missing, not a PDF tab, or
-  /// the updater returns an equal state.
+  /// Pass `notify: false` for silent runtime synchronization from high-frequency
+  /// PDF reading events so the tab strip and shell do not rebuild. Returns
+  /// `false` without notifying if [tabId] is missing, not a PDF tab, or the
+  /// updater returns an equal state.
   bool updatePdfState(
     String tabId,
-    PdfReadingState Function(PdfReadingState current) updater,
-  ) {
+    PdfReadingState Function(PdfReadingState current) updater, {
+    bool notify = true,
+  }) {
     final index = indexOfTab(tabId);
     if (index < 0) return false;
 
@@ -283,7 +347,9 @@ class DesktopTabController extends ChangeNotifier {
     if (nextState == tab.pdfState) return false;
 
     _tabs[index] = tab.copyWith(pdfState: nextState);
-    notifyListeners();
+    if (notify) {
+      notifyListeners();
+    }
     return true;
   }
 }

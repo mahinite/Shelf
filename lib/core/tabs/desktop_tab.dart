@@ -9,14 +9,14 @@ enum DesktopTabKind {
   settings,
 }
 
-/// Desired zoom/fit behavior for a PDF tab.
+/// Desired automatic zoom/fit behavior for a PDF tab.
 ///
 /// New PDF tabs default to [fitPage] per the recorded W5 reader preference;
-/// [fitWidth] and [custom] will be wired into the PDF toolbar in W5.
+/// manual zoom sets [PdfReadingState.isManualZoom] to `true` without erasing
+/// the remembered automatic fit mode so `Ctrl+0` and Fit toggling restore it.
 enum PdfFitMode {
   fitPage,
   fitWidth,
-  custom,
 }
 
 /// Normalizes quarter-turn rotation values into `0..3` (0, 90, 180, 270 deg).
@@ -32,6 +32,7 @@ class PdfReadingState {
   const PdfReadingState({
     this.page = 1,
     this.fitMode = PdfFitMode.fitPage,
+    this.isManualZoom = false,
     this.zoom,
     this.scrollX = 0.0,
     this.scrollY = 0.0,
@@ -45,11 +46,15 @@ class PdfReadingState {
   /// 1-based active page number.
   final int page;
 
-  /// Fit mode for this tab. Defaults to [PdfFitMode.fitPage].
+  /// Remembered automatic fit mode for this tab. Defaults to
+  /// [PdfFitMode.fitPage] and is preserved when [isManualZoom] becomes `true`.
   final PdfFitMode fitMode;
 
-  /// Explicit viewer zoom scale when [fitMode] is [PdfFitMode.custom] or after
-  /// viewer metrics have been observed. Null until initialized by the viewer.
+  /// Whether manual zoom currently overrides automatic fitting ([fitMode]).
+  final bool isManualZoom;
+
+  /// Observed or manually requested viewer zoom scale. Null until initialized
+  /// by the viewer.
   final double? zoom;
 
   /// Last observed horizontal offset in document coordinates (when supported).
@@ -64,6 +69,7 @@ class PdfReadingState {
   PdfReadingState copyWith({
     int? page,
     PdfFitMode? fitMode,
+    bool? isManualZoom,
     double? zoom,
     bool clearZoom = false,
     double? scrollX,
@@ -78,6 +84,7 @@ class PdfReadingState {
     return PdfReadingState(
       page: resolvedPage,
       fitMode: fitMode ?? this.fitMode,
+      isManualZoom: isManualZoom ?? this.isManualZoom,
       zoom: clearZoom ? null : (zoom ?? this.zoom),
       scrollX: scrollX ?? this.scrollX,
       scrollY: scrollY ?? this.scrollY,
@@ -90,6 +97,7 @@ class PdfReadingState {
     return other is PdfReadingState &&
         other.page == page &&
         other.fitMode == fitMode &&
+        other.isManualZoom == isManualZoom &&
         other.zoom == zoom &&
         other.scrollX == scrollX &&
         other.scrollY == scrollY &&
@@ -100,6 +108,7 @@ class PdfReadingState {
   int get hashCode => Object.hash(
         page,
         fitMode,
+        isManualZoom,
         zoom,
         scrollX,
         scrollY,
@@ -111,6 +120,7 @@ class PdfReadingState {
     return 'PdfReadingState('
         'page: $page, '
         'fitMode: $fitMode, '
+        'isManualZoom: $isManualZoom, '
         'zoom: $zoom, '
         'scrollX: $scrollX, '
         'scrollY: $scrollY, '

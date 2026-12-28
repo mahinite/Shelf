@@ -1053,7 +1053,12 @@ void main() {
       final b = controller.openPdf(_makeDoc('d2', 'Doc B.pdf'));
       controller.updatePdfState(
         b.id,
-        (s) => s.copyWith(page: 8, fitMode: PdfFitMode.custom, zoom: 1.8),
+        (s) => s.copyWith(
+          page: 8,
+          fitMode: PdfFitMode.fitPage,
+          isManualZoom: true,
+          zoom: 1.8,
+        ),
       );
 
       await tester.pumpWidget(
@@ -1664,6 +1669,116 @@ void main() {
       await sendEscape(tester);
       expect(find.text('Open Room'), findsOneWidget);
       expect(find.text('Exit Shelf?'), findsNothing);
+    });
+  });
+
+  group('W5 silent sync and pre-close snapshot shell integration', () {
+    testWidgets(
+        'silent updatePdfState(notify: false) does not trigger DesktopTabStrip rebuilds',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tab = controller.openPdf(_makeDoc('d-s', 'Silent.pdf'));
+
+      int listenerNotifications = 0;
+      controller.addListener(() => listenerNotifications++);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home'),
+            pdfBuilder: (_, t) => Text('PDF:${t.id}'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      listenerNotifications = 0;
+      for (int page = 2; page <= 6; page++) {
+        controller.updatePdfState(
+          tab.id,
+          (s) => s.copyWith(page: page, scrollY: page * 120.0),
+          notify: false,
+        );
+      }
+      await tester.pump();
+
+      expect(listenerNotifications, equals(0));
+      expect(controller.tabById(tab.id)?.pdfState?.page, equals(6));
+      expect(controller.tabById(tab.id)?.pdfState?.scrollY, equals(720.0));
+    });
+
+    testWidgets(
+        'closing via Ctrl+W or X button synchronously captures pending throttled state for Ctrl+Shift+T',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final a = controller.openPdf(_makeDoc('d-a', 'Alpha.pdf'));
+      final b = controller.openPdf(_makeDoc('d-b', 'Beta.pdf'));
+
+      const pendingA = PdfReadingState(
+        page: 11,
+        fitMode: PdfFitMode.fitWidth,
+        isManualZoom: true,
+        zoom: 1.5,
+        scrollX: 12.0,
+        scrollY: 640.0,
+        rotationQuarterTurns: 1,
+      );
+      const pendingB = PdfReadingState(
+        page: 4,
+        fitMode: PdfFitMode.fitPage,
+        isManualZoom: false,
+        zoom: 0.72,
+        scrollY: 180.0,
+        rotationQuarterTurns: 3,
+      );
+
+      controller.registerPdfStateSnapshotProvider(a.id, () => pendingA);
+      controller.registerPdfStateSnapshotProvider(b.id, () => pendingB);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            isWindows: true,
+            homeBuilder: (_) => const Text('Home'),
+            pdfBuilder: (_, t) => Text('PDF:${t.id}:${t.pdfState?.page}'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Close active B with Ctrl+W.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyW);
+      await tester.pumpAndSettle();
+      expect(controller.tabById(b.id), isNull);
+
+      // Close A via the tab strip X button.
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(ValueKey('tab-chip-${a.id}')),
+          matching: find.byIcon(Icons.close),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.tabById(a.id), isNull);
+
+      // Reopen A first (LIFO) -> pendingA preserved verbatim.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyT, shift: true);
+      await tester.pumpAndSettle();
+      expect(controller.activeTab.pdfState, equals(pendingA));
+      expect(controller.activeTab.id, isNot(equals(a.id)));
+
+      // Reopen B next -> pendingB preserved verbatim.
+      await _sendCtrlShortcut(tester, LogicalKeyboardKey.keyT, shift: true);
+      await tester.pumpAndSettle();
+      expect(controller.activeTab.pdfState, equals(pendingB));
+      expect(controller.activeTab.id, isNot(equals(b.id)));
     });
   });
 }

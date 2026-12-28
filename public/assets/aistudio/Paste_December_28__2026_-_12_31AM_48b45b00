@@ -1,0 +1,3015 @@
+
+
+==================== PdfViewer.file & PdfViewer constructor ====================
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:46 ---
+/// Or otherwise, you can pass [PdfDocumentRef] to [PdfViewer] constructor.
+class PdfViewer extends StatefulWidget {
+  /// Create [PdfViewer] from a [PdfDocumentRef].
+  ///
+  /// - [documentRef] is the [PdfDocumentRef].
+  /// - [controller] is the controller to control the viewer.
+  /// - [fontManager] is the font manager to handle missing fonts.
+  /// - [params] is the parameters to customize the viewer.
+  /// - [initialPageNumber] is the page number to show initially.
+  const PdfViewer(
+    this.documentRef, {
+    super.key,
+    this.controller,
+    this.fontManager,
+    this.params = const PdfViewerParams(),
+    this.initialPageNumber = 1,
+  });
+
+  /// Create [PdfViewer] from an asset.
+  ///
+  /// - [assetName] is the asset name.
+  /// - [passwordProvider] is used to provide password for encrypted PDF. See [PdfPasswordProvider] for more info.
+  /// - [firstAttemptByEmptyPassword] is used to determine whether the first attempt to open the PDF is by empty password
+  /// or not. For more info, see [PdfPasswordProvider].
+  /// - [controller] is the controller to control the viewer.
+  /// - [fontManager] is the font manager to handle missing fonts.
+  /// - [params] is the parameters to customize the viewer.
+  /// - [initialPageNumber] is the page number to show initially.
+  PdfViewer.asset(
+    String assetName, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = true,
+    super.key,
+    this.controller,
+    this.fontManager,
+    this.params = const PdfViewerParams(),
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:100 ---
+  /// - [initialPageNumber] is the page number to show initially.
+  PdfViewer.file(
+    String path, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = true,
+    super.key,
+    this.controller,
+    this.fontManager,
+    this.params = const PdfViewerParams(),
+    this.initialPageNumber = 1,
+  }) : documentRef = PdfDocumentRefFile(
+         path,
+         passwordProvider: passwordProvider,
+         firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
+         useProgressiveLoading: useProgressiveLoading,
+       );
+
+  /// Create [PdfViewer] from a URI.
+  ///
+  /// - [uri] is the URI.
+  /// - [passwordProvider] is used to provide password for encrypted PDF. See [PdfPasswordProvider] for more info.
+  /// - [firstAttemptByEmptyPassword] is used to determine whether the first attempt to open the PDF is by empty password
+  /// or not. For more info, see [PdfPasswordProvider].
+  /// - [controller] is the controller to control the viewer.
+  /// - [fontManager] is the font manager to handle missing fonts.
+  /// - [params] is the parameters to customize the viewer.
+  /// - [initialPageNumber] is the page number to show initially.
+  /// - [preferRangeAccess] to prefer range access to download the PDF. The default is false.
+  ///   On Web, the server must be CORS-enabled and support range requests.
+  /// - [headers] is used to specify additional HTTP headers especially for authentication/authorization.
+  /// - [withCredentials] is used to specify whether to include credentials in the request (Only supported on Web).
+  /// - [timeout] is the timeout duration for loading the document. (Only supported on non-Web platforms).
+  PdfViewer.uri(
+    Uri uri, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+
+==================== PdfDocumentRef / File / Key / Direct / resolveListenable ====================
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\pdf_document_ref.dart:24 ---
+/// identify the source.
+class PdfDocumentRefKey {
+  PdfDocumentRefKey(this.sourceName, [Iterable<Object?> parts = const []]) : parts = List<Object?>.unmodifiable(parts);
+
+  /// A name that identifies the source of the document.
+  final String sourceName;
+
+  /// Additional parts to identify the source uniquely.
+  ///
+  /// For example, if the document is identified not only by the URI but also by some HTTP headers
+  /// (for example, authentication/authorization headers), you can include the headers in the parts.
+  final List<Object?> parts;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PdfDocumentRefKey && sourceName == other.sourceName && listEquals(parts, other.parts);
+
+  @override
+  int get hashCode => Object.hash(sourceName, const ListEquality().hash(parts));
+
+  @override
+  String toString() => 'PdfDocumentRefKey($sourceName)';
+}
+
+/// PdfDocumentRef controls loading/caching of a [PdfDocument] and it also provide you with a way to use [PdfDocument]
+/// safely in your long running async operations.
+///
+/// There are several types of [PdfDocumentRef]s predefined:
+/// * [PdfDocumentRefAsset] loads the document from asset.
+/// * [PdfDocumentRefUri] loads the document from network.
+/// * [PdfDocumentRefFile] loads the document from file.
+/// * [PdfDocumentRefData] loads the document from data in [Uint8List].
+/// * [PdfDocumentRefCustom] loads the document from custom source.
+/// * [PdfDocumentRefDirect] directly contains [PdfDocument].
+///
+/// Or you can create your own [PdfDocumentRef] by extending the class.
+///
+/// The following fragment explains how to get [PdfDocument] using [PdfDocumentRef]:
+///
+/// ```dart
+/// await documentRef.resolveListenable().useDocument(
+///   (document) async {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\pdf_document_ref.dart:63 ---
+/// ```dart
+/// await documentRef.resolveListenable().useDocument(
+///   (document) async {
+///     // Use the document here
+///   },
+/// );
+/// ```
+///
+abstract class PdfDocumentRef {
+  /// Creates a new instance of [PdfDocumentRef].
+  const PdfDocumentRef({required this.key, this.autoDispose = true});
+
+  /// Whether to dispose the document on reference dispose or not.
+  final bool autoDispose;
+
+  /// A name that identifies the source of the document.
+  ///
+  /// [PdfDocument] is cached based on the [PdfDocumentRefKey]. If you create multiple [PdfDocumentRef]s with the same
+  /// key, they share the same [PdfDocumentListenable] and thus the same [PdfDocument] instance.
+  ///
+  /// By default, the key is created from the source name (for example, file path or URI) of the document.
+  /// [PdfDocumentRefUri] also separates request headers and credential mode. Custom reference implementations
+  /// should use a key that distinguishes sources with different content or access credentials.
+  final PdfDocumentRefKey key;
+
+  /// The name that identifies the source of the document.
+  ///
+  /// This is for compatibility. Use [key] instead. See [PdfDocumentRefKey] for more info.
+  @Deprecated('For compatibility. Use key for source identification')
+  String get sourceName => key.sourceName;
+
+  static final _listenables = CanonicalizedMap<PdfDocumentRefKey, PdfDocumentRef, PdfDocumentListenable>(
+    (ref) => ref.key,
+  );
+
+  /// Resolve the [PdfDocumentListenable] for this reference.
+  PdfDocumentListenable resolveListenable() => _listenables.putIfAbsent(this, () => PdfDocumentListenable._(this));
+
+  /// Use [resolveListenable]/[PdfDocumentListenable.document] instead to load the shared [PdfDocument].
+  ///
+  /// Direct use of the function also works but it loads the document every time and it results in more memory usage.
+  ///
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\pdf_document_ref.dart:98 ---
+  /// Resolve the [PdfDocumentListenable] for this reference.
+  PdfDocumentListenable resolveListenable() => _listenables.putIfAbsent(this, () => PdfDocumentListenable._(this));
+
+  /// Use [resolveListenable]/[PdfDocumentListenable.document] instead to load the shared [PdfDocument].
+  ///
+  /// Direct use of the function also works but it loads the document every time and it results in more memory usage.
+  ///
+  /// Classes that extends [PdfDocumentRef] should override this function to load the document.
+  ///
+  /// [progressCallback] should be called when the document is loaded from remote source to notify the progress.
+  Future<PdfDocument> loadDocument(PdfDocumentLoaderProgressCallback progressCallback);
+
+  /// [passwordProvider] is used to provide password for encrypted PDF. See [PdfPasswordProvider] for more info.
+  PdfPasswordProvider? get passwordProvider;
+
+  /// [firstAttemptByEmptyPassword] is used to determine whether the first attempt to open the PDF is by empty password
+  /// or not. For more info, see [PdfPasswordProvider].
+  bool get firstAttemptByEmptyPassword;
+}
+
+/// A [PdfDocumentRef] that loads the document from asset.
+class PdfDocumentRefAsset extends PdfDocumentRef {
+  PdfDocumentRefAsset(
+    this.name, {
+    this.passwordProvider,
+    this.firstAttemptByEmptyPassword = true,
+    super.autoDispose = true,
+    this.useProgressiveLoading = true,
+    PdfDocumentRefKey? key,
+  }) : super(key: key ?? PdfDocumentRefKey(name));
+
+  final String name;
+  @override
+  final PdfPasswordProvider? passwordProvider;
+  @override
+  final bool firstAttemptByEmptyPassword;
+
+  /// Whether to use progressive loading or not.
+  final bool useProgressiveLoading;
+
+  @override
+  Future<PdfDocument> loadDocument(PdfDocumentLoaderProgressCallback progressCallback) async {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\pdf_document_ref.dart:219 ---
+/// A [PdfDocumentRef] that loads the document from file.
+class PdfDocumentRefFile extends PdfDocumentRef {
+  PdfDocumentRefFile(
+    this.file, {
+    this.passwordProvider,
+    this.firstAttemptByEmptyPassword = true,
+    super.autoDispose = true,
+    this.useProgressiveLoading = true,
+    PdfDocumentRefKey? key,
+  }) : super(key: key ?? PdfDocumentRefKey(file));
+
+  final String file;
+  @override
+  final PdfPasswordProvider? passwordProvider;
+  @override
+  final bool firstAttemptByEmptyPassword;
+
+  /// Whether to use progressive loading or not.
+  final bool useProgressiveLoading;
+
+  @override
+  Future<PdfDocument> loadDocument(PdfDocumentLoaderProgressCallback progressCallback) async {
+    await pdfrxFlutterInitialize();
+    return await PdfDocument.openFile(
+      file,
+      passwordProvider: passwordProvider,
+      firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
+      useProgressiveLoading: useProgressiveLoading,
+    );
+  }
+}
+
+/// A [PdfDocumentRef] that loads the document from data.
+///
+/// For [allowDataOwnershipTransfer], see [PdfDocument.openData].
+class PdfDocumentRefData extends PdfDocumentRef {
+  PdfDocumentRefData(
+    this.data, {
+    required String sourceName,
+    this.passwordProvider,
+    this.firstAttemptByEmptyPassword = true,
+    super.autoDispose = true,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\pdf_document_ref.dart:347 ---
+/// use [PdfDocumentRefByLoader] if possible.
+class PdfDocumentRefDirect extends PdfDocumentRef {
+  PdfDocumentRefDirect(this.document, {super.autoDispose = true, PdfDocumentRefKey? key})
+    : super(key: key ?? PdfDocumentRefKey(document.sourceName));
+
+  final PdfDocument document;
+
+  @override
+  Future<PdfDocument> loadDocument(PdfDocumentLoaderProgressCallback progressCallback) => Future.value(document);
+
+  @override
+  bool get firstAttemptByEmptyPassword => throw UnimplementedError('Not applicable for PdfDocumentRefDirect');
+
+  @override
+  PdfPasswordProvider? get passwordProvider => throw UnimplementedError('Not applicable for PdfDocumentRefDirect');
+}
+
+/// A [PdfDocumentRef] that loads the document using a custom loader function.
+///
+/// The loader function is called when the document is really needed to be loaded and the [PdfDocument] will be closed
+/// automatically when the reference is disposed if [autoDispose] is true.
+class PdfDocumentRefByLoader extends PdfDocumentRef {
+  PdfDocumentRefByLoader(this.loader, {required super.key, super.autoDispose = true});
+
+  /// The loader function to load the document.
+  final Future<PdfDocument> Function(PdfDocumentLoaderProgressCallback progressCallback) loader;
+
+  @override
+  Future<PdfDocument> loadDocument(PdfDocumentLoaderProgressCallback progressCallback) => loader(progressCallback);
+
+  @override
+  bool get firstAttemptByEmptyPassword => throw UnimplementedError('Not applicable for PdfDocumentRefByLoader');
+
+  @override
+  PdfPasswordProvider? get passwordProvider => throw UnimplementedError('Not applicable for PdfDocumentRefByLoader');
+}
+
+/// The class is used to load the referenced document and notify the listeners.
+class PdfDocumentListenable extends Listenable {
+  PdfDocumentListenable._(this.ref);
+
+  /// A [PdfDocumentRef] instance that references the [PdfDocumentListenable].
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:456 ---
+      }
+      oldWidget?.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+      final documentRef = widget.documentRef;
+      await pdfrxFlutterInitialize();
+      if (!mounted || documentRef.key != widget.documentRef.key) {
+        return;
+      }
+      widget.documentRef.resolveListenable()
+        ..addListener(_onDocumentChanged)
+        ..load();
+    }
+
+    _onDocumentChanged();
+  }
+
+  void _onDocumentChanged() async {
+    // PdfDocumentListenable notifies for download progress as well as for a real
+    // document change. Under range access those progress ticks never stop -- every
+    // block faulted in while scrolling fires one -- and reconfiguring here would
+    // clear _initialized and send the viewer back to the initial page. So ignore
+    // notifications that arrive while the document instance is unchanged.
+    //
+    // The document is still null during the initial load, and that case must fall
+    // through so the loading banner keeps updating.
+    final currentDocument = widget.documentRef.resolveListenable().document;
+    if (_document != null && identical(currentDocument, _document)) {
+      // A new documentRef may resolve to the document already shown; it then stays valid for the new reference.
+      if (_documentRefKey != widget.documentRef.key) {
+        _documentRefKey = widget.documentRef.key;
+        _controller?._visibleRenderState.update();
+      }
+      return;
+    }
+
+    _documentGeneration++;
+
+    if (Pdfrx.debugLazyLoading) {
+      final listenable = widget.documentRef.resolveListenable();
+      pdfrxLazyLog(
+        '#$_viewerInstanceId DOCUMENT changed ${_document == null ? "(none)" : "#${identityHashCode(_document)}"} '
+        '-> ${currentDocument == null ? "(none)" : "#${identityHashCode(currentDocument)}"}  '
+        'error=${listenable.error}  -- resetting _initialized/_pageNumber',
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:462 ---
+      }
+      widget.documentRef.resolveListenable()
+        ..addListener(_onDocumentChanged)
+        ..load();
+    }
+
+    _onDocumentChanged();
+  }
+
+  void _onDocumentChanged() async {
+    // PdfDocumentListenable notifies for download progress as well as for a real
+    // document change. Under range access those progress ticks never stop -- every
+    // block faulted in while scrolling fires one -- and reconfiguring here would
+    // clear _initialized and send the viewer back to the initial page. So ignore
+    // notifications that arrive while the document instance is unchanged.
+    //
+    // The document is still null during the initial load, and that case must fall
+    // through so the loading banner keeps updating.
+    final currentDocument = widget.documentRef.resolveListenable().document;
+    if (_document != null && identical(currentDocument, _document)) {
+      // A new documentRef may resolve to the document already shown; it then stays valid for the new reference.
+      if (_documentRefKey != widget.documentRef.key) {
+        _documentRefKey = widget.documentRef.key;
+        _controller?._visibleRenderState.update();
+      }
+      return;
+    }
+
+    _documentGeneration++;
+
+    if (Pdfrx.debugLazyLoading) {
+      final listenable = widget.documentRef.resolveListenable();
+      pdfrxLazyLog(
+        '#$_viewerInstanceId DOCUMENT changed ${_document == null ? "(none)" : "#${identityHashCode(_document)}"} '
+        '-> ${currentDocument == null ? "(none)" : "#${identityHashCode(currentDocument)}"}  '
+        'error=${listenable.error}  -- resetting _initialized/_pageNumber',
+      );
+    }
+    _layout = null;
+    _pageLayoutIndex = null;
+    _layoutDirty = true;
+    _documentSubscription?.cancel();
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:479 ---
+    // through so the loading banner keeps updating.
+    final currentDocument = widget.documentRef.resolveListenable().document;
+    if (_document != null && identical(currentDocument, _document)) {
+      // A new documentRef may resolve to the document already shown; it then stays valid for the new reference.
+      if (_documentRefKey != widget.documentRef.key) {
+        _documentRefKey = widget.documentRef.key;
+        _controller?._visibleRenderState.update();
+      }
+      return;
+    }
+
+    _documentGeneration++;
+
+    if (Pdfrx.debugLazyLoading) {
+      final listenable = widget.documentRef.resolveListenable();
+      pdfrxLazyLog(
+        '#$_viewerInstanceId DOCUMENT changed ${_document == null ? "(none)" : "#${identityHashCode(_document)}"} '
+        '-> ${currentDocument == null ? "(none)" : "#${identityHashCode(currentDocument)}"}  '
+        'error=${listenable.error}  -- resetting _initialized/_pageNumber',
+      );
+    }
+    _layout = null;
+    _pageLayoutIndex = null;
+    _layoutDirty = true;
+    _documentSubscription?.cancel();
+    _documentSubscription = null;
+    _clearFontManagerAssociation();
+    _textSelectionChangedDebounceTimer?.cancel();
+    _stopInteraction();
+    _imageCache.releaseAllImages();
+    _magnifierImageCache.releaseAllImages();
+    _paintedVisiblePages = null;
+    _canvasLinkPainter.resetAll();
+    _textCacheLease?.dispose();
+    _textCacheLease = null;
+    _textCachePins = null;
+    _textCache = null;
+    _pendingTextLoads.clear();
+    _clearTextSelections(invalidate: false);
+    _pagesBeingMeasured.clear();
+    _measurementFailures.clear();
+    _pageNumber = null;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:492 ---
+    if (Pdfrx.debugLazyLoading) {
+      final listenable = widget.documentRef.resolveListenable();
+      pdfrxLazyLog(
+        '#$_viewerInstanceId DOCUMENT changed ${_document == null ? "(none)" : "#${identityHashCode(_document)}"} '
+        '-> ${currentDocument == null ? "(none)" : "#${identityHashCode(currentDocument)}"}  '
+        'error=${listenable.error}  -- resetting _initialized/_pageNumber',
+      );
+    }
+    _layout = null;
+    _pageLayoutIndex = null;
+    _layoutDirty = true;
+    _documentSubscription?.cancel();
+    _documentSubscription = null;
+    _clearFontManagerAssociation();
+    _textSelectionChangedDebounceTimer?.cancel();
+    _stopInteraction();
+    _imageCache.releaseAllImages();
+    _magnifierImageCache.releaseAllImages();
+    _paintedVisiblePages = null;
+    _canvasLinkPainter.resetAll();
+    _textCacheLease?.dispose();
+    _textCacheLease = null;
+    _textCachePins = null;
+    _textCache = null;
+    _pendingTextLoads.clear();
+    _clearTextSelections(invalidate: false);
+    _pagesBeingMeasured.clear();
+    _measurementFailures.clear();
+    _pageNumber = null;
+    _initialPageNumber = null;
+    // Wake any load-finished wait for the previous document; it sees _document change and bails out.
+    _completeInitialPageImageWaiter();
+    _documentLoadFinishedNotified = false;
+    _gotoTargetPageNumber = null;
+    _initialized = false;
+    _txController.removeListener(_onMatrixChanged);
+    _controller?._attach(null);
+
+    final listenable = widget.documentRef.resolveListenable();
+    final document = listenable.document;
+    if (document == null) {
+      _document = null;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:529 ---
+
+    final listenable = widget.documentRef.resolveListenable();
+    final document = listenable.document;
+    if (document == null) {
+      _document = null;
+      if (mounted) {
+        setState(() {});
+      }
+      _notifyOnDocumentChanged();
+      if (listenable.error != null) {
+        _notifyDocumentLoadFinished(succeeded: false);
+      }
+      return;
+    }
+
+    _document = document;
+    _documentRefKey = widget.documentRef.key;
+    _textCache = PdfPageTextCache.forDocument(document);
+    _textCacheLease = _textCache!.createLease();
+
+    _controller ??= widget.controller ?? PdfViewerController();
+    _controller!._attach(this);
+    _txController.addListener(_onMatrixChanged);
+    _documentSubscription = document.events.listen(_onDocumentEvent);
+    _interactionDelegate?.init(_controller!, this);
+    _sizeDelegate?.init(_controller!);
+    _updateFontManagerAssociation();
+
+    if (mounted) {
+      setState(() {});
+    }
+
+    _notifyOnDocumentChanged();
+    unawaited(_loadPagesInBackground());
+  }
+
+  /// Prefetches the initial viewport, then progressively loads the remaining pages.
+  Future<void> _loadPagesInBackground() async {
+    final document = _document;
+    final generation = _visibilityGeneration;
+    bool isActive() =>
+        mounted && widget.params.isVisible && generation == _visibilityGeneration && document == _document;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:663 ---
+    _animController.dispose();
+    widget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+    _imageCache.releaseAllImages();
+    _magnifierImageCache.releaseAllImages();
+    _paintedVisiblePages = null;
+    _canvasLinkPainter.resetAll();
+    _txController.removeListener(_onMatrixChanged);
+    _controller?._attach(null);
+    _txController.dispose();
+    super.dispose();
+  }
+
+  void _onSemanticsEnabledChanged() => _invalidate();
+
+  void _onMatrixChanged() {
+    _updateSelectionHandleAtPointer();
+    _invalidate();
+  }
+
+  void _updateFontManagerAssociation() {
+    final fontManager = widget.fontManager;
+    if (identical(_associatedFontManager, fontManager)) {
+      return;
+    }
+    _clearFontManagerAssociation();
+    if (fontManager != null && _controller != null && widget.params.isVisible) {
+      // Font loading is part of the document recovery path. Keep console output out of this path because desktop
+      // release executables may not have valid standard-output handles when launched directly.
+      _fontManagerAssociation = _controller!.associateFontManager(fontManager, verbose: false);
+      _associatedFontManager = fontManager;
+    }
+  }
+
+  void _clearFontManagerAssociation() {
+    _fontManagerAssociation?.dispose();
+    _fontManagerAssociation = null;
+    _associatedFontManager = null;
+  }
+
+  void _onDocumentEvent(PdfDocumentEvent event) {
+    if (event is PdfDocumentPageStatusChangedEvent) {
+      _layoutDirty = true;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:778 ---
+  Widget build(BuildContext context) {
+    final listenable = widget.documentRef.resolveListenable();
+    if (listenable.error != null) {
+      return Container(
+        color: widget.params.backgroundColor,
+        child: (widget.params.errorBannerBuilder ?? _defaultErrorBannerBuilder)(
+          context,
+          listenable.error!,
+          listenable.stackTrace,
+          widget.documentRef,
+        ),
+      );
+    }
+    if (_document == null) {
+      return Container(
+        color: widget.params.backgroundColor,
+        child: widget.params.loadingBannerBuilder?.call(context, listenable.bytesDownloaded, listenable.totalBytes),
+      );
+    }
+
+    return Container(
+      color: widget.params.backgroundColor,
+      child: PdfViewerKeyHandler(
+        onKeyRepeat: _onKey,
+        // NOTE: When the PdfViewer gets focus, we report it to prevent the default context menu on Web browser.
+        onFocusChange: (hasFocus) => focusReportForPreventingContextMenuWeb(this, hasFocus),
+        params: widget.params.keyHandlerParams,
+        child: StreamBuilder(
+          stream: _updateStream,
+          builder: (context, snapshot) {
+            _contextForFocusNode = context;
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isCopyTextEnabled = _document!.permissions?.allowsCopying != false;
+                final viewSize = Size(constraints.maxWidth, constraints.maxHeight);
+                final shouldBuildTextSemantics = _shouldBuildTextSemantics;
+
+                _updateLayout(viewSize);
+                if (_layout == null) {
+                  return const SizedBox.shrink();
+                }
+                if (!widget.params.isVisible) return const SizedBox.expand();
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:5478 ---
+    Completer? cancelLoading,
+  }) => documentRef.resolveListenable().useDocument(task, ensureLoaded: ensureLoaded, cancelLoading: cancelLoading);
+
+  @override
+  Matrix4 get value => _state._txController.value;
+
+  set value(Matrix4 newValue) {
+    _state._txController.value = makeMatrixInSafeRange(newValue, forceClamp: true);
+  }
+
+  @override
+  void addListener(ui.VoidCallback listener) => _listeners.add(listener);
+
+  @override
+  void removeListener(ui.VoidCallback listener) => _listeners.remove(listener);
+
+  /// Restrict matrix to the safe range.
+  Matrix4 makeMatrixInSafeRange(Matrix4 newValue, {bool forceClamp = false}) =>
+      _state._makeMatrixInSafeRange(newValue, forceClamp: forceClamp);
+
+  double getNextZoom({bool loop = true}) => _state._findNextZoomStop(currentZoom, zoomUp: true, loop: loop);
+
+  double getPreviousZoom({bool loop = true}) => _state._findNextZoomStop(currentZoom, zoomUp: false, loop: loop);
+
+  void notifyFirstChange(void Function() onFirstChange) {
+    void handler() {
+      removeListener(handler);
+      onFirstChange();
+    }
+
+    addListener(handler);
+  }
+
+  /// Go to the specified area.
+  ///
+  /// [anchor] specifies how the page is positioned if the page is larger than the view.
+  Future<void> goToArea({
+    required Rect rect,
+    PdfPageAnchor? anchor,
+    Duration duration = const Duration(milliseconds: 200),
+  }) => _state._goToArea(rect: rect, anchor: anchor, duration: duration);
+
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:5910 ---
+          // loading is completed; in that case, we should not try to reload the document.
+          final listenable = documentRef.resolveListenable();
+          if (listenable.document != null) {
+            await listenable.load(forceReload: true);
+          }
+        }
+      },
+      onProgress: onProgress,
+    );
+  }
+}
+
+/// Hit tester for pointer-transparent widgets placed over [PdfViewer].
+///
+/// This API exists for overlays that need tap-like interactions without taking
+/// ownership of the raw pointer stream from the viewer. A normal
+/// [GestureDetector] in [PdfViewerParams.pageOverlaysBuilder] or
+/// [PdfViewerParams.viewerOverlayBuilder] participates in Flutter's gesture
+/// arena. If it wins, [PdfViewer] may no longer receive the same pointer
+/// sequence, so built-in panning, pinch zooming, text selection, and link
+/// handling can stop working over the overlay.
+///
+/// [PdfOverlayHitTester] separates the visual overlay from the pointer target:
+/// the overlay itself stays pointer-transparent, while [PdfViewer] recognizes
+/// its normal gestures first and then dispatches classified interactions to the
+/// registered overlay regions. This keeps pan and zoom behavior centralized in
+/// the viewer and lets overlays react to tap, double tap, long press, and
+/// secondary tap without reimplementing viewer gesture logic.
+///
+/// Most applications should not call [register] or [unregister] directly. Wrap
+/// overlay widgets with [PdfOverlayInteractionRegion], which registers and
+/// updates the region automatically. Direct access through [of] is provided for
+/// custom overlay infrastructure that needs to manage its own regions.
+abstract class PdfOverlayHitTester {
+  /// Returns the nearest [PdfOverlayHitTester] provided by [PdfViewer].
+  static PdfOverlayHitTester? of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<_PdfOverlayHitTesterScope>()?.hitTester;
+  }
+
+  /// Registers an overlay interaction region in global coordinates.
+  ///
+  /// When multiple regions overlap, later registrations are hit-tested first.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:1637 ---
+///     // there was an error loading the document
+///     final listenable = widget.documentRef.resolveListenable();
+///     final error = listenable.error;
+///     final stackTrace = listenable.stackTrace;
+///     debugPrint('Document load failed: $error\n$stackTrace');
+///   }
+/// }
+/// ```
+typedef PdfDocumentLoadFinished = void Function(PdfDocumentRef documentRef, bool loadSucceeded);
+
+/// Function to be called when the viewer view size is changed.
+///
+/// [viewSize] is the new view size.
+/// [oldViewSize] is the previous view size.
+typedef PdfViewerViewSizeChanged = void Function(Size viewSize, Size? oldViewSize, PdfViewerController controller);
+
+/// Function called when the current page is changed.
+typedef PdfPageChangedCallback = void Function(int? pageNumber);
+
+/// Function to customize the rendering scale of the page.
+///
+/// - [context] is normally used to call [MediaQuery.of] to get the device pixel ratio
+/// - [page] can be used to determine the page dimensions
+/// - [controller] can be used to get the current zoom by [PdfViewerController.currentZoom]
+/// - [estimatedScale] is the precalculated scale for the page
+typedef PdfViewerGetPageRenderingScale = double Function(
+  BuildContext context,
+  PdfPage page,
+  PdfViewerController controller,
+  double estimatedScale,
+);
+
+/// Function to customize the layout of the pages.
+///
+/// - [pages] is the list of pages.
+///   This is just a copy of the first loaded page of the document.
+/// - [params] is the viewer parameters.
+typedef PdfPageLayoutFunction = PdfPageLayout Function(List<PdfPage> pages, PdfViewerParams params);
+
+/// Function to normalize the matrix.
+///
+/// The function is called when the matrix is changed and normally used to restrict the matrix to certain range.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:182 ---
+    pdfrxFlutterInitialize();
+    widget.documentRef.resolveListenable()
+      ..addListener(_onDocumentChanged)
+      ..load();
+    _onDocumentChanged();
+  }
+
+  @override
+  void didUpdateWidget(covariant PdfDocumentViewBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.documentRef != oldWidget.documentRef) {
+      oldWidget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+      widget.documentRef.resolveListenable()
+        ..addListener(_onDocumentChanged)
+        ..load();
+      _onDocumentChanged();
+    }
+  }
+
+  @override
+  void dispose() {
+    _updateSubscription?.cancel();
+    widget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+    super.dispose();
+  }
+
+  void _onDocumentChanged() {
+    if (mounted) {
+      _updateSubscription?.cancel();
+      final document = widget.documentRef.resolveListenable().document;
+      _updateSubscription = document?.events.listen((event) {
+        if (mounted && event.type == PdfDocumentEventType.pageStatusChanged) {
+          setState(() {});
+        }
+      });
+      document?.loadPagesProgressively();
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:192 ---
+    if (widget.documentRef != oldWidget.documentRef) {
+      oldWidget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+      widget.documentRef.resolveListenable()
+        ..addListener(_onDocumentChanged)
+        ..load();
+      _onDocumentChanged();
+    }
+  }
+
+  @override
+  void dispose() {
+    _updateSubscription?.cancel();
+    widget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+    super.dispose();
+  }
+
+  void _onDocumentChanged() {
+    if (mounted) {
+      _updateSubscription?.cancel();
+      final document = widget.documentRef.resolveListenable().document;
+      _updateSubscription = document?.events.listen((event) {
+        if (mounted && event.type == PdfDocumentEventType.pageStatusChanged) {
+          setState(() {});
+        }
+      });
+      document?.loadPagesProgressively();
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listenable = widget.documentRef.resolveListenable();
+
+    // Handle error
+    if (listenable.error != null && widget.errorBuilder != null) {
+      return widget.errorBuilder!(context, listenable.error!, listenable.stackTrace);
+    }
+
+    // Handle loading
+    if (listenable.document == null && widget.loadingBuilder != null) {
+      return widget.loadingBuilder!(context);
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:193 ---
+      oldWidget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+      widget.documentRef.resolveListenable()
+        ..addListener(_onDocumentChanged)
+        ..load();
+      _onDocumentChanged();
+    }
+  }
+
+  @override
+  void dispose() {
+    _updateSubscription?.cancel();
+    widget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+    super.dispose();
+  }
+
+  void _onDocumentChanged() {
+    if (mounted) {
+      _updateSubscription?.cancel();
+      final document = widget.documentRef.resolveListenable().document;
+      _updateSubscription = document?.events.listen((event) {
+        if (mounted && event.type == PdfDocumentEventType.pageStatusChanged) {
+          setState(() {});
+        }
+      });
+      document?.loadPagesProgressively();
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listenable = widget.documentRef.resolveListenable();
+
+    // Handle error
+    if (listenable.error != null && widget.errorBuilder != null) {
+      return widget.errorBuilder!(context, listenable.error!, listenable.stackTrace);
+    }
+
+    // Handle loading
+    if (listenable.document == null && widget.loadingBuilder != null) {
+      return widget.loadingBuilder!(context);
+    }
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:203 ---
+    _updateSubscription?.cancel();
+    widget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+    super.dispose();
+  }
+
+  void _onDocumentChanged() {
+    if (mounted) {
+      _updateSubscription?.cancel();
+      final document = widget.documentRef.resolveListenable().document;
+      _updateSubscription = document?.events.listen((event) {
+        if (mounted && event.type == PdfDocumentEventType.pageStatusChanged) {
+          setState(() {});
+        }
+      });
+      document?.loadPagesProgressively();
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listenable = widget.documentRef.resolveListenable();
+
+    // Handle error
+    if (listenable.error != null && widget.errorBuilder != null) {
+      return widget.errorBuilder!(context, listenable.error!, listenable.stackTrace);
+    }
+
+    // Handle loading
+    if (listenable.document == null && widget.loadingBuilder != null) {
+      return widget.loadingBuilder!(context);
+    }
+
+    // Render document
+    return widget.builder(context, listenable.document);
+  }
+}
+
+/// A function that builds a widget tree with the PDF document.
+typedef PdfDocumentViewBuilderFunction = Widget Function(BuildContext context, PdfDocument? document);
+
+/// Function to calculate the size of the page based on the size of the widget.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:210 ---
+      _updateSubscription?.cancel();
+      final document = widget.documentRef.resolveListenable().document;
+      _updateSubscription = document?.events.listen((event) {
+        if (mounted && event.type == PdfDocumentEventType.pageStatusChanged) {
+          setState(() {});
+        }
+      });
+      document?.loadPagesProgressively();
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listenable = widget.documentRef.resolveListenable();
+
+    // Handle error
+    if (listenable.error != null && widget.errorBuilder != null) {
+      return widget.errorBuilder!(context, listenable.error!, listenable.stackTrace);
+    }
+
+    // Handle loading
+    if (listenable.document == null && widget.loadingBuilder != null) {
+      return widget.loadingBuilder!(context);
+    }
+
+    // Render document
+    return widget.builder(context, listenable.document);
+  }
+}
+
+/// A function that builds a widget tree with the PDF document.
+typedef PdfDocumentViewBuilderFunction = Widget Function(BuildContext context, PdfDocument? document);
+
+/// Function to calculate the size of the page based on the size of the widget.
+///
+/// [biggestSize] is the size of the widget.
+/// [page] is the page to be displayed.
+/// [rotationOverride] is the rotation to override the page rotation.
+///
+/// The function returns the size of the page.
+typedef PdfPageViewSizeCallback = Size Function(Size biggestSize, PdfPage page, PdfPageRotation? rotationOverride);
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:223 ---
+  Widget build(BuildContext context) {
+    final listenable = widget.documentRef.resolveListenable();
+
+    // Handle error
+    if (listenable.error != null && widget.errorBuilder != null) {
+      return widget.errorBuilder!(context, listenable.error!, listenable.stackTrace);
+    }
+
+    // Handle loading
+    if (listenable.document == null && widget.loadingBuilder != null) {
+      return widget.loadingBuilder!(context);
+    }
+
+    // Render document
+    return widget.builder(context, listenable.document);
+  }
+}
+
+/// A function that builds a widget tree with the PDF document.
+typedef PdfDocumentViewBuilderFunction = Widget Function(BuildContext context, PdfDocument? document);
+
+/// Function to calculate the size of the page based on the size of the widget.
+///
+/// [biggestSize] is the size of the widget.
+/// [page] is the page to be displayed.
+/// [rotationOverride] is the rotation to override the page rotation.
+///
+/// The function returns the size of the page.
+typedef PdfPageViewSizeCallback = Size Function(Size biggestSize, PdfPage page, PdfPageRotation? rotationOverride);
+
+/// Function to build a widget that wraps the page image.
+///
+/// It is often used to decorate the page image with a border or a shadow,
+/// to set the page background color, etc.
+///
+/// [context] is the build context.
+/// [pageSize] is the size of the page.
+/// [page] is the page to be displayed.
+/// [pageImage] is the page image; it is null if the page is not rendered yet.
+/// The image size may be different from [pageSize] because of the screen DPI
+/// or some other reasons.
+typedef PdfPageViewDecorationBuilder = Widget Function(
+
+==================== PdfViewerController lifecycle ====================
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\wasm\pdfrx_wasm.dart:959 ---
+  @override
+  void dispose() {
+    _imageBitmap?.close();
+    _imageBitmap = null;
+  }
+}
+
+PdfDest? _pdfDestFromMap(dynamic dest) {
+  if (dest == null) return null;
+  final params = dest['params'] as List;
+  return PdfDest(
+    (dest['pageIndex'] as num).toInt() + 1,
+    PdfDestCommand.parse(dest['command'] as String),
+    params.map((p) => p as double).toList(),
+  );
+}
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\interactive_viewer.dart:1766 ---
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scaleController.dispose();
+    _snapController.dispose();
+    _transformer.removeListener(_handleTransformation);
+    if (widget.transformationController == null) {
+      _transformer.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget child;
+    if (widget.child != null) {
+      child = _InteractiveViewerBuilt(
+        childKey: _childKey,
+        clipBehavior: widget.clipBehavior,
+        constrained: widget.constrained,
+        matrix: _transformer.value,
+        alignment: widget.alignment,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_image_cache_budget.dart:137 ---
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// A render/conversion allocation, charged until [commit] or [dispose].
+class PdfImageReservation {
+  PdfImageReservation._(this._budget, this.bytes, this._isSpeculative);
+
+  PdfImageCacheBudget? _budget;
+  final bool _isSpeculative;
+
+  /// Estimated active allocation size.
+  final int bytes;
+
+  /// Atomically replaces the reservation with a retained entry, or rejects an unpinned overflow.
+  /// On rejection the caller releases its image; [onEvict] only applies to accepted entries.
+  PdfImageCacheEntry? commit({
+    required int retainedBytes,
+    required void Function() onEvict,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_image_cache_budget.dart:174 ---
+  /// Releases a reservation after cancellation, failure, or when an image will not be cached.
+  void dispose() {
+    final budget = _budget;
+    if (budget == null) return;
+    _budget = null;
+    budget._pendingBytes -= bytes;
+    if (_isSpeculative) budget._speculativePendingBytes -= bytes;
+    budget._scheduleChanged();
+  }
+}
+
+/// A cached image's budget ownership. Releasing it does not dispose the image itself.
+class PdfImageCacheEntry {
+  PdfImageCacheEntry._(this._budget, this.bytes, this._onEvict, this._isPinned, this._isNeeded);
+
+  PdfImageCacheBudget? _budget;
+  final void Function() _onEvict;
+  bool _isPinned;
+  bool _isNeeded;
+
+  /// Estimated resident image bytes supplied by the owner.
+  final int bytes;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_image_cache_budget.dart:213 ---
+  /// Stops charging this image. The owner separately releases its image handles.
+  void dispose() {
+    final budget = _budget;
+    if (budget == null) return;
+    _budget = null;
+    budget._entries.remove(this);
+    budget._retainedBytes -= bytes;
+    budget._scheduleChanged();
+  }
+}
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_text_searcher.dart:173 ---
+  void notifyListeners() {
+    controller?.invalidate();
+    // A listener may remove itself or dispose the searcher during a result
+    // update; do not mutate the collection currently being iterated.
+    for (final listener in List<VoidCallback>.of(_listeners)) {
+      if (_listeners.contains(listener)) listener();
+    }
+  }
+
+  /// Start a new search.
+  ///
+  /// [pattern] is the text to search for. It is usually a [String] or a [RegExp]; any other [Pattern] is matched
+  /// with [Pattern.allMatches] against [PdfPageText.fullText] of each page, and it is compared with `==` to
+  /// decide whether a call re-issues the running search.
+  /// If [caseInsensitive] is true, the search will be case insensitive; it applies only to a [String] pattern.
+  /// If [goToFirstMatch] is true, the viewer will automatically go to the first match; with [startPageNumber],
+  /// it is the first match at or after that page, wrapping around to the first page.
+  /// If [searchImmediately] is true, the search will start immediately,
+  /// otherwise it will wait for a short delay not to make the process too heavy.
+  /// [startPageNumber] is the page to scan first; the search continues to the last page and then wraps around
+  /// to the first page, while [matches] stay sorted by page. If it is null or out of range, the scan starts from
+  /// the first page. Re-issuing the running search with another [startPageNumber] only moves the scan to that page.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_text_searcher.dart:289 ---
+  /// Almost identical to [resetTextSearch], but does not notify listeners.
+  void dispose() {
+    _disposed = true;
+    _documentEventSubscription?.cancel();
+    _listeners.clear();
+    _resetTextSearch(notify: false);
+  }
+
+  void _resetTextSearch({bool notify = true}) {
+    _cancelTextSearch();
+    _matches = const [];
+    _matchIndex = null;
+    _pageMatchCounts = const [];
+    _searchedPages.clear();
+    _searchingPageNumber = null;
+    _currentIndex = null;
+    _currentMatch = null;
+    _isSearching = false;
+    _searchError = null;
+    _lastSearchCondition = null;
+    _pendingSearchCondition = null;
+    _pausedSearchCondition = null;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_text_searcher.dart:516 ---
+    this.controller?.setCurrentPageNumber(_pageNumberOf(match));
+    this.controller?.invalidate();
+    notifyListeners();
+  }
+
+  /// Get the matches range for the given page number.
+  ({int start, int end})? getMatchesRangeForPage(int pageNumber) {
+    if (!_isPageScanned(pageNumber)) return null;
+    final start = _matchIndex!.prefixSum(pageNumber - 1);
+    return (start: start, end: start + _pageMatchCounts[pageNumber - 1]!);
+  }
+
+  /// Go to the match of the given index.
+  Future<int> goToMatchOfIndex(int index) async {
+    if (index < 0 || index >= _matches.length) return -1;
+    _currentIndex = index;
+    await goToMatch(_matches[index]);
+    return index;
+  }
+
+  /// Paint callback to highlight the matches.
+  ///
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:605 ---
+    if (widget.params.behaviorControlParams.loadPageDimensionsOnDemand) {
+      _invalidate();
+      // loadPagesProgressively is what normally emits
+      // PdfDocumentLoadCompleteEvent, and only once every page has been
+      // measured; that event is what drives onDocumentLoadFinished. Since this
+      // mode never makes that pass, report completion here instead -- the
+      // document is as loaded as it is going to get up front.
+      _notifyDocumentLoadFinished(succeeded: true);
+      return;
+    }
+
+    final stopwatch = Stopwatch()..start();
+    // Measure outward from the initial page so its neighbours are ready first instead of waiting for pages 1..N-1.
+    // _initialPageNumber is only known once the first layout has run, hence it is read here and not earlier.
+    final initialPageNumber = _clampInitialPageNumber(document, _initialPageNumber ?? widget.initialPageNumber);
+    await document.loadPagesProgressively(
+      onPageLoadProgress: (loadedPageCount, totalPageCount, document) {
+        if (isActive()) {
+          debugPrint(
+            'PdfViewer: Loaded $loadedPageCount of $totalPageCount pages in ${stopwatch.elapsedMilliseconds} ms',
+          );
+          return true;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:645 ---
+  @override
+  void dispose() {
+    _imageBudget.removeListener(_onImageBudgetChanged);
+    _localImageBudget.dispose();
+    _textCacheLease?.dispose();
+    _selectionHandleTicker?.dispose();
+    SemanticsBinding.instance.removeSemanticsEnabledListener(_onSemanticsEnabledChanged);
+    _interactionDelegate?.dispose();
+    _sizeDelegate?.dispose();
+    _zoomStepsDelegate?.dispose();
+    focusReportForPreventingContextMenuWeb(this, false);
+    _documentSubscription?.cancel();
+    _clearFontManagerAssociation();
+    _textSelectionChangedDebounceTimer?.cancel();
+    _interactionEndedTimer?.cancel();
+    _imageCache.cancelAllPendingRenderings();
+    _magnifierImageCache.cancelAllPendingRenderings();
+    _completeInitialPageImageWaiter();
+    _animController.dispose();
+    widget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+    _imageCache.releaseAllImages();
+    _magnifierImageCache.releaseAllImages();
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:674 ---
+
+  void _onSemanticsEnabledChanged() => _invalidate();
+
+  void _onMatrixChanged() {
+    _updateSelectionHandleAtPointer();
+    _invalidate();
+  }
+
+  void _updateFontManagerAssociation() {
+    final fontManager = widget.fontManager;
+    if (identical(_associatedFontManager, fontManager)) {
+      return;
+    }
+    _clearFontManagerAssociation();
+    if (fontManager != null && _controller != null && widget.params.isVisible) {
+      // Font loading is part of the document recovery path. Keep console output out of this path because desktop
+      // release executables may not have valid standard-output handles when launched directly.
+      _fontManagerAssociation = _controller!.associateFontManager(fontManager, verbose: false);
+      _associatedFontManager = fontManager;
+    }
+  }
+
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:678 ---
+    _updateSelectionHandleAtPointer();
+    _invalidate();
+  }
+
+  void _updateFontManagerAssociation() {
+    final fontManager = widget.fontManager;
+    if (identical(_associatedFontManager, fontManager)) {
+      return;
+    }
+    _clearFontManagerAssociation();
+    if (fontManager != null && _controller != null && widget.params.isVisible) {
+      // Font loading is part of the document recovery path. Keep console output out of this path because desktop
+      // release executables may not have valid standard-output handles when launched directly.
+      _fontManagerAssociation = _controller!.associateFontManager(fontManager, verbose: false);
+      _associatedFontManager = fontManager;
+    }
+  }
+
+  void _clearFontManagerAssociation() {
+    _fontManagerAssociation?.dispose();
+    _fontManagerAssociation = null;
+    _associatedFontManager = null;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:711 ---
+        _canvasLinkPainter.releaseLinksForPage(change.key);
+        _textCache?.invalidate(change.key);
+      }
+      // Only drop the selection if one of the changed pages is actually part of it;
+      // otherwise incremental loading of unrelated pages would keep clearing it.
+      if (hasSelectedText) {
+        final pageFrom = min(_selA!.text.pageNumber, _selB!.text.pageNumber);
+        final pageTo = max(_selA!.text.pageNumber, _selB!.text.pageNumber);
+        if (event.changes.keys.any((page) => page >= pageFrom && page <= pageTo)) {
+          _clearTextSelections(invalidate: false);
+        }
+      }
+      _invalidate();
+    } else if (event is PdfDocumentLoadCompleteEvent) {
+      _notifyDocumentLoadFinished(succeeded: true);
+    }
+  }
+
+  Future<void> _notifyDocumentLoadFinished({required bool succeeded}) async {
+    if (_documentLoadFinishedNotified) return;
+    _documentLoadFinishedNotified = true;
+    final document = _document;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:722 ---
+      }
+      _invalidate();
+    } else if (event is PdfDocumentLoadCompleteEvent) {
+      _notifyDocumentLoadFinished(succeeded: true);
+    }
+  }
+
+  Future<void> _notifyDocumentLoadFinished({required bool succeeded}) async {
+    if (_documentLoadFinishedNotified) return;
+    _documentLoadFinishedNotified = true;
+    final document = _document;
+    final documentRef = widget.documentRef;
+    if (succeeded && document != null && document.pages.isNotEmpty) {
+      // Hold the callback until the initial page's preview image is in the cache, so that the document is
+      // visibly rendered when onDocumentLoadFinished fires. The initial page is re-resolved every time an
+      // image lands because calculateInitialPageNumber runs at the first layout, which can be after a replayed
+      // PdfDocumentLoadCompleteEvent gets here. If that page never renders, this keeps waiting indefinitely.
+      if (!_isInitialPageImageCached()) {
+        final waiter = _initialPageImageWaiter ??= Completer<void>();
+        await waiter.future;
+      }
+      if (!mounted || document != _document) return;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:1207 ---
+      _isInteractionGoingOn = false;
+      _invalidate();
+    });
+  }
+
+  void _onInteractionEnd(ScaleEndDetails details) {
+    widget.params.onInteractionEnd?.call(details);
+    _stopInteraction();
+  }
+
+  void _onInteractionStart(ScaleStartDetails details) {
+    _interactionDelegate?.stop(); // Stop physics when user touches
+    _startInteraction();
+    _requestFocus();
+    widget.params.onInteractionStart?.call(details);
+  }
+
+  /// Last page number that is explicitly requested to go to.
+  int? _gotoTargetPageNumber;
+
+  bool _onKey(PdfViewerKeyHandlerParams params, LogicalKeyboardKey key, bool isRealKeyPress) {
+    final result = widget.params.onKey?.call(params, key, isRealKeyPress);
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:1302 ---
+      if (doSetState) {
+        _invalidate();
+      }
+      if (widget.params.onPageChanged != null) {
+        Future.microtask(() => widget.params.onPageChanged?.call(_pageNumber));
+      }
+    }
+  }
+
+  double _calcPrimaryAxisVisibility(Rect pageRect, Rect viewportRect, bool isHorizontal) {
+    if (isHorizontal) {
+      if (pageRect.right <= viewportRect.left || pageRect.left >= viewportRect.right) return 0.0;
+      final visibleLeft = pageRect.left < viewportRect.left ? viewportRect.left : pageRect.left;
+      final visibleRight = pageRect.right > viewportRect.right ? viewportRect.right : pageRect.right;
+      return ((visibleRight - visibleLeft) / pageRect.width).clamp(0.0, 1.0);
+    } else {
+      if (pageRect.bottom <= viewportRect.top || pageRect.top >= viewportRect.bottom) return 0.0;
+      final visibleTop = pageRect.top < viewportRect.top ? viewportRect.top : pageRect.top;
+      final visibleBottom = pageRect.bottom > viewportRect.bottom ? viewportRect.bottom : pageRect.bottom;
+      return ((visibleBottom - visibleTop) / pageRect.height).clamp(0.0, 1.0);
+    }
+  }
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:1776 ---
+  void _onImageBudgetChanged() {
+    if (mounted && widget.params.isVisible) _invalidate();
+  }
+
+  void _updateTextCachePins({bool keepVisible = true, bool keepSelection = true}) {
+    if (_textCacheLease == null) return;
+    final visible =
+        keepVisible && widget.params.isVisible && _initialized && _pageLayoutIndex != null && _viewSize != null
+        ? _pageLayoutIndex!.intersecting(_visibleRect)
+        : const <int>[];
+    final a = _selA?.text.pageNumber;
+    final b = _selB?.text.pageNumber;
+    final first = keepSelection && a != null && b != null ? min(a, b) : null;
+    final last = keepSelection && a != null && b != null ? max(a, b) : null;
+    final previous = _textCachePins;
+    if (previous?.first == first && previous?.last == last && listEquals(previous?.visible, visible)) return;
+    _textCachePins = (first: first, last: last, visible: visible);
+    final pinned = {
+      for (final i in visible) i + 1,
+      if (first != null && last != null)
+        for (var n = first; n <= last; n++) n,
+    };
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:2413 ---
+
+  void _invalidate({bool relayout = false}) {
+    if (relayout) _layoutDirty = true;
+    _updateStream.add(_txController.value);
+    // Leave the ready state as soon as the view or cache changes, without waiting for the repaint.
+    _controller?._visibleRenderState.update();
+  }
+
+  void _releaseCachedImages({required bool keepVisible}) {
+    final keep = <int>{};
+    final layout = _layout;
+    if (keepVisible && layout != null && _initialized && _viewSize != null) {
+      final visible = _visibleRect;
+      keep.addAll(_pageLayoutIndex!.intersecting(visible).map((i) => i + 1));
+    }
+    _imageCache.releaseImagesExcept(keep);
+    _magnifierImageCache.releaseImagesExcept(const {});
+    if (!keepVisible) _invalidate();
+  }
+
+  void _releaseCachedResources({required bool keepVisible, required bool keepSelection}) {
+    _resourceGeneration++;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:2429 ---
+    _magnifierImageCache.releaseImagesExcept(const {});
+    if (!keepVisible) _invalidate();
+  }
+
+  void _releaseCachedResources({required bool keepVisible, required bool keepSelection}) {
+    _resourceGeneration++;
+    _pendingTextLoads.clear();
+    if (!keepSelection) _clearTextSelections(invalidate: false);
+    _updateTextCachePins(keepVisible: keepVisible, keepSelection: keepSelection);
+    _textCache?.clear(keepPinned: true);
+    _canvasLinkPainter.resetAll();
+    _releaseCachedImages(keepVisible: keepVisible && widget.params.isVisible);
+  }
+
+  /// 0 for a rect that overlaps [target], otherwise the gap between them.
+  static double _distanceToRect(Rect rect, Rect target) {
+    final dx = max(0.0, max(target.left - rect.right, rect.left - target.right));
+    final dy = max(0.0, max(target.top - rect.bottom, rect.top - target.bottom));
+    return dx * dx + dy * dy;
+  }
+
+  /// Scales the images that share the rendering limit alike so that their pixels fit it together.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:2617 ---
+          }
+          _invalidate();
+        } catch (e) {
+          if (!cancellationToken.isCanceled) cache.previewRenderFailures[page.pageNumber] = scale;
+          if (sw != null) {
+            pdfrxLazyLog('#$_viewerInstanceId RENDER p${page.pageNumber} THREW after ${sw.elapsedMilliseconds}ms: $e');
+          }
+          return; // ignore error
+        } finally {
+          rendered?.dispose();
+          reservation.dispose();
+        }
+      });
+    } finally {
+      cache.endPagePreviewRendering(page.pageNumber, cancellationToken);
+      // A page may leave the cache extent only transiently while progressive
+      // loading updates the layout. Repaint after its canceled request drains
+      // so the current extent, rather than the stale one, decides whether the
+      // page needs a new preview.
+      if (mounted && cancellationToken.isCanceled) _invalidate();
+      // A failure does not necessarily repaint, so report it here.
+      if (mounted && identical(cache, _imageCache)) _controller?._visibleRenderState.update();
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:2635 ---
+      // page needs a new preview.
+      if (mounted && cancellationToken.isCanceled) _invalidate();
+      // A failure does not necessarily repaint, so report it here.
+      if (mounted && identical(cache, _imageCache)) _controller?._visibleRenderState.update();
+    }
+  }
+
+  /// Requests the partial image of the visible part of [page] unless the cached one already matches.
+  ///
+  /// Returns the wanted rectangle and scale, or null when no partial image can be requested.
+  _PartialImageRequestStatus? _requestRealSizePartialImage(
+    _PdfPageImageCache cache,
+    PdfPage page,
+    double scale,
+    Rect targetRect,
+    double visibleArea,
+  ) {
+    if (!mounted || !widget.params.isVisible) return null;
+    final pageRect = _layout!.pageLayouts[page.pageNumber - 1];
+    final rect = pageRect.intersect(targetRect);
+    scale = _boundedRenderingScale(scale, rect.width, rect.height, sharedArea: visibleArea);
+    final prev = cache.pageImagesPartial[page.pageNumber];
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:2685 ---
+            cache.partialRenderFailures.remove(page.pageNumber);
+            _invalidate();
+          } else {
+            newImage?.dispose();
+          }
+        } finally {
+          if (cache.pageImagePartialRenderingRequests[page.pageNumber] == request) {
+            cache.pageImagePartialRenderingRequests.remove(page.pageNumber);
+            // A failure does not necessarily repaint, so report it here.
+            if (mounted && identical(cache, _imageCache)) _controller?._visibleRenderState.update();
+          }
+        }
+      }),
+      cancellationToken,
+      rect,
+      scale,
+    );
+    cache.pageImagePartialRenderingRequests[page.pageNumber] = request;
+    return status;
+  }
+
+  Future<_PdfImageWithScaleAndRect?> _createRealSizePartialImage(
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3293 ---
+      _pointerDeviceKind = deviceKind;
+      _invalidate();
+    }
+  }
+
+  PdfViewerPart _onWhat(Offset localPosition) {
+    final p = _findTextAndIndexForPoint(localPosition);
+    if (p != null) {
+      if (_selA != null && _selB != null && _selA! <= p && p <= _selB!) {
+        return PdfViewerPart.selectedText;
+      }
+      return PdfViewerPart.nonSelectedText;
+    }
+    return PdfViewerPart.background;
+  }
+
+  void _handleGeneralTap(Offset globalPosition, PdfViewerGeneralTapType type) {
+    if (_handleOverlayInteraction(globalPosition, type)) {
+      return;
+    }
+    final docPosition = _globalToDocument(globalPosition);
+    final what = _onWhat(docPosition!);
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3365 ---
+    _contextMenuFor = forPart ?? _onWhat(docPosition);
+    _invalidate();
+  }
+
+  void _onTextPanStart(DragStartDetails details) {
+    if (_isInteractionGoingOn) return;
+    _selPartMoving = _TextSelectionPart.free;
+    _isSelectingAllText = false;
+    _contextMenuDocumentPosition = null;
+    _selA = _findTextAndIndexForPoint(_globalToDocument(details.globalPosition));
+    _selB = null;
+    _updateTextSelection();
+    _requestFocus();
+  }
+
+  void _onTextPanUpdate(DragUpdateDetails details) {
+    _updateTextSelectRectTo(_globalToDocument(details.globalPosition));
+    _selectionPointerDeviceKind = _pointerDeviceKind;
+  }
+
+  void _onTextPanEnd(DragEndDetails details) {
+    _updateTextSelectRectTo(_globalToDocument(details.globalPosition));
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3388 ---
+    _isSelectingAllText = false;
+    _invalidate();
+  }
+
+  void _updateTextSelectRectTo(Offset? panTo) {
+    if (_selPartMoving != _TextSelectionPart.free) return;
+    final to = _findTextAndIndexForPoint(panTo);
+    if (to != null) {
+      _selB = to;
+      _updateTextSelection();
+    }
+  }
+
+  void _updateTextSelection({bool invalidate = true}) {
+    if (isTextSelectionEnabled) {
+      final a = _selA;
+      final b = _selB;
+      if (a == null || b == null) {
+        _textSelA = _textSelB = null;
+      } else if (a.text.pageNumber == b.text.pageNumber) {
+        final page = _document!.pages[a.text.pageNumber - 1];
+        final pageRect = _layout!.pageLayouts[a.text.pageNumber - 1];
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3497 ---
+    _onSelectionChange();
+    _invalidate();
+  }
+
+  Rect? _anchorARect;
+  Rect? _anchorBRect;
+  Rect? _magnifierRect;
+  Rect? _previousMagnifierRect;
+  Rect? _contextMenuRect;
+  _TextSelectionPart _hoverOn = _TextSelectionPart.none;
+
+  bool get enableSelectionHandles =>
+      widget.params.textSelectionParams?.enableSelectionHandles ?? _pointerDeviceKind == PointerDeviceKind.touch;
+
+  List<Widget> _placeTextSelectionWidgets(BuildContext context, Size viewSize, bool isCopyTextEnabled) {
+    Widget? createContextMenu(Offset? a, Offset? b, PdfViewerPart contextMenuFor) {
+      if (a == null) return null;
+      final ctxMenuBuilder = widget.params.buildContextMenu ?? _buildContextMenu;
+      return ctxMenuBuilder(
+        context,
+        PdfViewerContextMenuBuilderParams(
+          isTextSelectionEnabled: isTextSelectionEnabled,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3526 ---
+            _contextMenuDocumentPosition = null;
+            _invalidate();
+          },
+        ),
+      );
+    }
+
+    List<Widget> contextMenuIfNeeded() {
+      final contextMenu = createContextMenu(
+        offsetToLocal(context, _contextMenuDocumentPosition),
+        null,
+        _contextMenuFor,
+      );
+      return [?contextMenu];
+    }
+
+    final renderBox = _renderBox;
+    if (!isTextSelectionEnabled || renderBox == null || _textSelA == null || _textSelB == null) {
+      return contextMenuIfNeeded();
+    }
+
+    final rectA = _documentToRenderBox(_textSelA!.rect, renderBox);
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3778 ---
+                _magnifierRect = rect.toLocal(context);
+                _invalidate();
+              },
+            ),
+          );
+          _previousMagnifierRect = _magnifierRect;
+        }
+      } else {
+        _magnifierRect = _previousMagnifierRect = null;
+      }
+    }
+
+    final showContextMenuAutomatically =
+        widget.params.textSelectionParams?.showContextMenuAutomatically ??
+        _selectionPointerDeviceKind == PointerDeviceKind.touch;
+    var showContextMenu = false;
+    if (_contextMenuDocumentPosition != null) {
+      showContextMenu = true;
+    } else if (showContextMenuAutomatically &&
+        _textSelA != null &&
+        _textSelB != null &&
+        _selPartMoving == _TextSelectionPart.none) {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3897 ---
+              _contextMenuRect = rect.toLocal(context);
+              _invalidate();
+            },
+          ),
+        );
+      } else {
+        _contextMenuRect = null;
+      }
+    }
+
+    if (textAnchorMoving == _TextSelectionPart.a || textAnchorMoving == _TextSelectionPart.b) {
+      _selPartLastMoved = textAnchorMoving;
+    }
+
+    return [
+      if (anchorA != null)
+        Positioned(
+          key: const Key('pdfrxAnchorAPositioned'),
+          left: aLeft,
+          right: aRight,
+          bottom: aBottom,
+          child: MouseRegion(
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3932 ---
+                  _anchorARect = rect.toLocal(context);
+                  _invalidate();
+                },
+              ),
+            ),
+          ),
+        ),
+      if (anchorB != null)
+        Positioned(
+          key: const Key('pdfrxAnchorBPositioned'),
+          left: bLeft,
+          top: bTop,
+          right: bRight,
+          child: MouseRegion(
+            cursor: _selPartMoving == _TextSelectionPart.b ? SystemMouseCursors.none : SystemMouseCursors.move,
+            onEnter: (details) => _onSelectionHandleEnter(_TextSelectionPart.b, details),
+            onExit: (details) => _onSelectionHandleExit(_TextSelectionPart.b, details),
+            onHover: (details) => _onSelectionHandleHover(_TextSelectionPart.b, details),
+
+            child: GestureDetector(
+              onPanStart: (details) => _onSelectionHandlePanStart(_TextSelectionPart.b, details),
+              onPanUpdate: (details) => _onSelectionHandlePanUpdate(_TextSelectionPart.b, details),
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:3960 ---
+                  _anchorBRect = rect.toLocal(context);
+                  _invalidate();
+                },
+              ),
+            ),
+          ),
+        ),
+      ?magnifier,
+      ?contextMenu,
+    ];
+  }
+
+  /// Calculate the clamped pointer position for the magnifier content.
+  ///
+  /// When the magnifier widget is clamped to stay within viewport bounds (e.g., near screen edges),
+  /// we adjust the pointer position by the same amount. This enables [PdfViewerGetMagnifierRectForAnchor]
+  /// and [PdfViewerMagnifierBuilder] to use the clamped pointer position to effectively "freeze" the
+  /// magnifier content, preventing it from sliding inside the magnifier.
+  ///
+  /// Returns the clamped pointer position in viewport coordinates.
+  Offset _calcClampedPointerPosition(
+    Offset pointerOffset,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:4390 ---
+    _hoverOn = handle;
+    _invalidate();
+  }
+
+  void _onSelectionHandleExit(_TextSelectionPart handle, PointerExitEvent details) {
+    _hoverOn = _TextSelectionPart.none;
+    _invalidate();
+  }
+
+  void _onSelectionHandleHover(_TextSelectionPart handle, PointerHoverEvent details) {
+    _hoverOn = handle;
+    _invalidate();
+  }
+
+  void _clearTextSelections({bool invalidate = true}) {
+    _stopSelectionHandleDrag();
+    _selA = _selB = null;
+    _textSelA = _textSelB = null;
+    _contextMenuDocumentPosition = null;
+    _isSelectingAllText = false;
+    _updateTextSelection(invalidate: invalidate);
+  }
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:4395 ---
+    _hoverOn = _TextSelectionPart.none;
+    _invalidate();
+  }
+
+  void _onSelectionHandleHover(_TextSelectionPart handle, PointerHoverEvent details) {
+    _hoverOn = handle;
+    _invalidate();
+  }
+
+  void _clearTextSelections({bool invalidate = true}) {
+    _stopSelectionHandleDrag();
+    _selA = _selB = null;
+    _textSelA = _textSelB = null;
+    _contextMenuDocumentPosition = null;
+    _isSelectingAllText = false;
+    _updateTextSelection(invalidate: invalidate);
+  }
+
+  @override
+  Future<void> clearTextSelection() async => _clearTextSelections();
+
+  @override
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:4400 ---
+    _hoverOn = handle;
+    _invalidate();
+  }
+
+  void _clearTextSelections({bool invalidate = true}) {
+    _stopSelectionHandleDrag();
+    _selA = _selB = null;
+    _textSelA = _textSelB = null;
+    _contextMenuDocumentPosition = null;
+    _isSelectingAllText = false;
+    _updateTextSelection(invalidate: invalidate);
+  }
+
+  @override
+  Future<void> clearTextSelection() async => _clearTextSelections();
+
+  @override
+  PdfTextSelectionRange? get textSelectionPointRange {
+    final a = _selA;
+    final b = _selB;
+    if (a == null || b == null) {
+      return null;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:4461 ---
+    if (first.text.pageNumber < pageNumber && pageNumber < second.text.pageNumber) {
+      final text = _getCachedTextOrDelayLoadText(pageNumber, onTextLoaded: () => _invalidate());
+      if (text == null) return null;
+      return PdfPageTextRange(pageText: text, start: 0, end: text.fullText.length);
+    }
+    return null;
+  }
+
+  @override
+  bool get hasSelectedText => _selA != null && _selB != null;
+
+  @override
+  Future<List<PdfPageTextRange>> getSelectedTextRanges() async {
+    _updateTextCachePins();
+    final a = _selA;
+    final b = _selB;
+    if (a == null || b == null) {
+      return [];
+    }
+    final first = a.text.pageNumber < b.text.pageNumber ? a : b;
+    final second = a.text.pageNumber < b.text.pageNumber ? b : a;
+    if (first.text.pageNumber == second.text.pageNumber) {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:4691 ---
+    _magnifierImageCache.releaseAllImages();
+    _invalidate();
+  }
+}
+
+class _PdfPageImageCache {
+  Set<int> visiblePageNumbers = {};
+  final pageImages = <int, _PdfImageWithScale>{};
+  final pageImageRenderingTimers = <int, Timer>{};
+  final pageImagesPartial = <int, _PdfImageWithScaleAndRect>{};
+  final cancellationTokens = <int, List<PdfPageRenderCancellationToken>>{};
+  final pagePreviewRenderings = <int, ({PdfPageRenderCancellationToken token, PdfPageRenderPriority priority})>{};
+  final pageImagePartialRenderingRequests = <int, _PdfPartialImageRenderingRequest>{};
+
+  /// Scale of the latest preview render that produced no image, by page number; see
+  /// [_PdfViewerState._evaluateVisibleRenderState].
+  final previewRenderFailures = <int, double>{};
+
+  /// Rectangle and scale of the latest partial render that produced no image, by page number.
+  final partialRenderFailures = <int, ({Rect rect, double scale})>{};
+
+  void clearRenderFailures(int pageNumber) {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:4965 ---
+
+  void dispose() {
+    budgetEntry?.dispose();
+    image.dispose();
+  }
+}
+
+class _PdfImageWithScaleAndRect extends _PdfImageWithScale {
+  _PdfImageWithScaleAndRect(super.image, super.scale, this.rect, this.left, this.top, {super.pageGeometry});
+  final Rect rect;
+  final int left;
+  final int top;
+
+  int get bottom => top + height;
+  int get right => left + width;
+
+  void draw(Canvas canvas, [FilterQuality filterQuality = FilterQuality.low, ColorFilter? colorFilter]) {
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      rect,
+      Paint()
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:5323 ---
+/// You can check whether the controller is associated or not by checking [isReady] property.
+class PdfViewerController extends ValueListenable<Matrix4> {
+  _PdfViewerState? __state;
+  final _listeners = <VoidCallback>[];
+  late final _visibleRenderState = _PdfVisibleRenderStateNotifier(
+    () => __state?._evaluateVisibleRenderState() ?? PdfVisibleRenderState.detached,
+  );
+
+  void _attach(_PdfViewerState? state) {
+    __state?._txController.removeListener(_notifyListeners);
+    __state = state;
+    __state?._txController.addListener(_notifyListeners);
+    _visibleRenderState.update();
+  }
+
+  /// Whether the PDF page images painted in the viewport are complete for the current view.
+  ///
+  /// The state is [PdfVisibleRenderState.ready] only after the viewer has painted, for every page intersecting the
+  /// viewport, the final page image it produces for the current document, layout, viewport size, scroll position,
+  /// and zoom: the page preview image when [PdfViewerBehaviorControlParams.enableLowResolutionPagePreview] is enabled
+  /// and the page is shown at or below its preview rendering scale, or otherwise the high-resolution image of the
+  /// visible part of the page. Low-resolution previews shown while the high-resolution image is still being
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:5842 ---
+  /// Almost identical to `setState` but can be called outside the state.
+  void invalidate() => _state._invalidate(relayout: true);
+
+  /// The text selection delegate.
+  PdfTextSelectionDelegate get textSelectionDelegate => _state;
+
+  /// [FocusNode] associated to the [PdfViewer] if available.
+  FocusNode? get focusNode => _state._getFocusNode();
+
+  /// Request focus to the [PdfViewer].
+  void requestFocus() => _state._requestFocus();
+
+  /// Force redraw all the page images.
+  void forceRepaintAllPageImages() => _state.forceRepaintAllPageImages();
+
+  /// Stop the inertia animation of the interactive viewer.
+  ///
+  /// This is useful when you want to manually update the matrix without
+  /// fighting against the active inertia animation.
+  void stopInteractiveViewerAnimation() => _state._stopInteractiveViewerAnimation();
+
+  /// Calculate the matrix that clamps the given [matrix] to the nearest boundary.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:6127 ---
+  @override
+  void dispose() {
+    _hitTester?.unregister(_registrationKey);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _scheduleRegistration();
+    return IgnorePointer(
+      child: KeyedSubtree(key: _regionKey, child: widget.child),
+    );
+  }
+
+  void _scheduleRegistration() {
+    if (_registrationScheduled) {
+      return;
+    }
+    _registrationScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _registrationScheduled = false;
+      _register();
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:6333 ---
+    if (_state.widget.params.linkHandlerParams?.linkHoverColor != null) {
+      _state._invalidate();
+    }
+  }
+
+  /// Release the page data.
+  void releaseLinksForPage(int pageNumber) {
+    _links.remove(pageNumber);
+  }
+
+  List<PdfLink>? _ensureLinksLoaded(PdfPage page, {void Function()? onLoaded}) {
+    if (!page.isLoaded || !_state.widget.params.isVisible) return null;
+    final links = _links[page.pageNumber];
+    if (links != null) return links;
+    final generation = _generation;
+    synchronized(() async {
+      if (!_state.mounted || !_state.widget.params.isVisible || generation != _generation) return null;
+      final links = _links[page.pageNumber];
+      if (links != null) return links;
+      final enableAutoLinkDetection = _state.widget.params.linkHandlerParams?.enableAutoLinkDetection ?? true;
+      final loaded = await page.loadLinks(compact: true, enableAutoLinkDetection: enableAutoLinkDetection);
+      if (!_state.mounted || !_state.widget.params.isVisible || generation != _generation) return null;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:6358 ---
+      } else {
+        _state._invalidate();
+      }
+    });
+    return null;
+  }
+
+  PdfLink? _findLinkAtPosition(Offset position) {
+    final hitResult = _state._getPdfPageHitTestResult(position, useDocumentLayoutCoordinates: false);
+    if (hitResult == null) return null;
+    final links = _ensureLinksLoaded(hitResult.page);
+    if (links == null) return null;
+    for (final link in links) {
+      for (final rect in link.rects) {
+        if (rect.containsPoint(hitResult.offset)) {
+          return link;
+        }
+      }
+    }
+    return null;
+  }
+
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:6411 ---
+    } else {
+      _state._invalidate();
+    }
+  }
+
+  /// Creates a pointer-transparent interaction region for handling link taps.
+  Widget linkHandlingOverlay(Size size) {
+    return StatefulBuilder(
+      builder: (context, setState) {
+        return MouseRegion(
+          cursor: cursor,
+          hitTestBehavior: HitTestBehavior.translucent,
+          opaque: false,
+          onHover: (event) => handleHover(event.localPosition, () => setState(() {})),
+          onExit: (_) => resetCursor(() => setState(() {})),
+          child: PdfOverlayInteractionRegion(
+            onTap: (details) => _handleLinkTap(details.localPosition),
+            child: SizedBox(width: size.width, height: size.height),
+          ),
+        );
+      },
+    );
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:201 ---
+  @override
+  void dispose() {
+    _updateSubscription?.cancel();
+    widget.documentRef.resolveListenable().removeListener(_onDocumentChanged);
+    super.dispose();
+  }
+
+  void _onDocumentChanged() {
+    if (mounted) {
+      _updateSubscription?.cancel();
+      final document = widget.documentRef.resolveListenable().document;
+      _updateSubscription = document?.events.listen((event) {
+        if (mounted && event.type == PdfDocumentEventType.pageStatusChanged) {
+          setState(() {});
+        }
+      });
+      document?.loadPagesProgressively();
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_widgets.dart:336 ---
+  @override
+  void dispose() {
+    _eventSubscription?.cancel();
+    _clearCache(refresh: false);
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant PdfPageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.document != oldWidget.document ||
+        widget.pageNumber != oldWidget.pageNumber ||
+        widget.rotationOverride != oldWidget.rotationOverride) {
+      _clearCache();
+      _subscribeToDocumentEvents();
+    }
+  }
+
+  void _clearCache({bool refresh = true}) {
+    _image?.dispose();
+    _image = null;
+    _pageSize = null;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\internals\pdf_error_widget.dart:82 ---
+  @override
+  void dispose() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    super.dispose();
+  }
+
+  GestureRecognizer _markForDispose(GestureRecognizer recognizer) {
+    _recognizers.add(recognizer);
+    return recognizer;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.builder(context, _markForDispose);
+  }
+}
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\scroll_interaction\pdf_viewer_scroll_interaction_delegate.dart:56 ---
+  /// Implementations should dispose of any Tickers or listeners here.
+  void dispose();
+
+  /// Called when the user initiates a competing interaction (e.g., Touch Pan, Pinch Zoom).
+  ///
+  /// Implementations **must** stop any ongoing animations immediately to prevent
+  /// "fighting" with the user's gesture (e.g., don't keep animating scroll down
+  /// if the user is dragging up).
+  void stop();
+
+  /// Request a pan (scroll) operation.
+  ///
+  /// [delta] is the requested move distance in **viewport logical pixels**.
+  /// (e.g., [PointerScrollEvent.scrollDelta]).
+  void pan(Offset delta, PdfViewerLayoutMetrics layoutMetrics);
+
+  /// Request a zoom operation.
+  ///
+  /// [scale] is the relative scale factor (e.g., `1.1` means "increase zoom by 10%").
+  /// [focalPoint] is the pixel position in the viewport that should remain stationary
+  /// during the zoom (the anchor point).
+  void zoom(double scale, Offset focalPoint, PdfViewerLayoutMetrics layoutMetrics);
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\scroll_interaction\pdf_viewer_scroll_interaction_delegate_instant.dart:39 ---
+  @override
+  void dispose() {
+    _controller = null;
+  }
+
+  @override
+  void stop() {
+    // No animations to stop in the instant implementation.
+  }
+
+  @override
+  void pan(Offset delta, PdfViewerLayoutMetrics layoutMetrics) {
+    final controller = _controller;
+    if (controller == null || !controller.isReady) {
+      return;
+    }
+
+    // Clone the current matrix to apply translations.
+    final m = controller.value.clone();
+
+    // The [delta] is in viewport pixels. To translate the content within the matrix,
+    // we must divide by the current zoom level.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\scroll_interaction\pdf_viewer_scroll_interaction_delegate_physics.dart:92 ---
+  @override
+  void dispose() {
+    stop();
+    _controller = null;
+    _vsync = null;
+  }
+
+  @override
+  void stop() {
+    _panTicker?.dispose();
+    _panTicker = null;
+    _panTarget = null;
+
+    _zoomTicker?.dispose();
+    _zoomTicker = null;
+    _zoomTarget = null;
+  }
+
+  @override
+  void pan(Offset delta, PdfViewerLayoutMetrics layoutMetrics) {
+    final controller = _controller;
+    final vsync = _vsync;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\sizing\pdf_viewer_size_delegate.dart:59 ---
+  /// Called when the delegate is being destroyed.
+  void dispose();
+
+  /// Calculates the layout metrics (min/max scales) for the given environment.
+  ///
+  /// This is called synchronously by the State whenever layout or view size changes
+  /// to configure the [InteractiveViewer] constraints.
+  ///
+  /// **?? Important:** This method is often called **before** [init].
+  /// Do not access the [PdfViewerController] inside this method. Use only the
+  /// provided arguments to perform the calculation.
+  ///
+  /// [viewSize]: The current size of the widget.
+  /// [layout]: The current PDF layout (may be null during first build).
+  /// [pageNumber]: The page currently being viewed (used to calculate "fit page" logic).
+  /// [pageMargin]: The margin configuration from parameters.
+  /// [boundaryMargin]: The boundary margin configuration from parameters.
+  PdfViewerLayoutMetrics calculateMetrics({
+    required Size viewSize,
+    required PdfPageLayout? layout,
+    required int? pageNumber, // Pivot page for calculation
+    required double pageMargin,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\sizing\pdf_viewer_size_delegate_legacy.dart:141 ---
+  @override
+  void dispose() {
+    _controller = null;
+  }
+
+  final double _maxScale;
+  final double _minScale;
+  final bool _useAlternativeFitScaleAsMinScale;
+  final PdfViewerCalculateZoomFunction? _calculateInitialZoom;
+
+  @override
+  final double onePassRenderingScaleThreshold;
+
+  @override
+  PdfViewerLayoutMetrics calculateMetrics({
+    required Size viewSize,
+    required PdfPageLayout? layout,
+    required int? pageNumber,
+    required double pageMargin,
+    required EdgeInsets? boundaryMargin,
+  }) {
+    final bmh = boundaryMargin?.horizontal == double.infinity ? 0 : boundaryMargin?.horizontal ?? 0;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\sizing\pdf_viewer_size_delegate_smart.dart:166 ---
+  @override
+  void dispose() {
+    _controller = null;
+  }
+
+  @override
+  PdfViewerLayoutMetrics calculateMetrics({
+    required Size viewSize,
+    required PdfPageLayout? layout,
+    required int? pageNumber,
+    required double pageMargin,
+    required EdgeInsets? boundaryMargin,
+  }) {
+    // Reuse the legacy math for geometric limits (coverScale/alternativeFitScale)
+    // We can delegate this calculation or duplicate the math (it's purely geometric).
+    // Duplicating for clarity/independence:
+    final bmh = boundaryMargin?.horizontal == double.infinity ? 0 : boundaryMargin?.horizontal ?? 0;
+    final bmv = boundaryMargin?.vertical == double.infinity ? 0 : boundaryMargin?.vertical ?? 0;
+
+    var coverScale = 1.0;
+    double? alternativeFitScale;
+
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\zoom_steps\pdf_viewer_zoom_steps_delegate.dart:43 ---
+  /// Called when the delegate is being destroyed.
+  void dispose();
+
+  /// Generates the list of zoom stops (steps) for user interaction.
+  ///
+  /// The list should be sorted in ascending order.
+  ///
+  /// [metrics]: The current layout metrics calculated by the [PdfViewerSizeDelegate],
+  /// containing the effective min/max scales and fit-page scales.
+  List<double> generateZoomStops(PdfViewerLayoutMetrics metrics);
+}
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\zoom_steps\pdf_viewer_zoom_steps_delegate_default.dart:26 ---
+  @override
+  void dispose() {}
+
+  @override
+  List<double> generateZoomStops(PdfViewerLayoutMetrics metrics) {
+    final zoomStops = <double>[];
+
+    // 1. Identify key structural scales
+    final alternativeFitScale = metrics.alternativeFitScale;
+    final coverScale = metrics.coverScale;
+    final minScale = metrics.minScale;
+    final maxScale = metrics.maxScale;
+
+    // Logic to include both Fit-Page and Fit-Width if they differ significantly
+    double z;
+    if (alternativeFitScale != null && !_areZoomsAlmostIdentical(alternativeFitScale, coverScale)) {
+      if (alternativeFitScale < coverScale) {
+        zoomStops.add(alternativeFitScale);
+        z = coverScale;
+      } else {
+        zoomStops.add(coverScale);
+        z = alternativeFitScale;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\zoom_steps\pdf_viewer_zoom_steps_delegate_smart.dart:44 ---
+  @override
+  void dispose() {}
+
+  @override
+  List<double> generateZoomStops(PdfViewerLayoutMetrics metrics) {
+    // 1. Define "Reasonable" bounds for zoom stops.
+    // Even if the technical minScale allows zooming out to 1% (0.01),
+    // we don't want to generate a specific stop there because it's usually illegible.
+    // The user can still pinch/scroll there manually, but double-tap/buttons won't force it.
+    const reasonableMin = 0.125; // 12.5%
+    const reasonableMax = 8.0; // 800%
+
+    // Calculate the effective range for zoom stops.
+    // We clamp the hard limits to the reasonable bounds.
+    final effectiveMin = math.max(metrics.minScale, reasonableMin);
+    final effectiveMax = math.min(metrics.maxScale, reasonableMax);
+
+    // If the configuration forces min > reasonableMax or max < reasonableMin,
+    // we fallback to the hard limits to ensure at least one stop exists.
+    if (effectiveMin > effectiveMax) {
+      return [metrics.minScale, metrics.maxScale];
+    }
+
+==================== onPageChanged & calculateCurrentPageNumber ====================
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:1304 ---
+      }
+      if (widget.params.onPageChanged != null) {
+        Future.microtask(() => widget.params.onPageChanged?.call(_pageNumber));
+      }
+    }
+  }
+
+  double _calcPrimaryAxisVisibility(Rect pageRect, Rect viewportRect, bool isHorizontal) {
+    if (isHorizontal) {
+      if (pageRect.right <= viewportRect.left || pageRect.left >= viewportRect.right) return 0.0;
+      final visibleLeft = pageRect.left < viewportRect.left ? viewportRect.left : pageRect.left;
+      final visibleRight = pageRect.right > viewportRect.right ? viewportRect.right : pageRect.right;
+      return ((visibleRight - visibleLeft) / pageRect.width).clamp(0.0, 1.0);
+    } else {
+      if (pageRect.bottom <= viewportRect.top || pageRect.top >= viewportRect.bottom) return 0.0;
+      final visibleTop = pageRect.top < viewportRect.top ? viewportRect.top : pageRect.top;
+      final visibleBottom = pageRect.bottom > viewportRect.bottom ? viewportRect.bottom : pageRect.bottom;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:1305 ---
+      if (widget.params.onPageChanged != null) {
+        Future.microtask(() => widget.params.onPageChanged?.call(_pageNumber));
+      }
+    }
+  }
+
+  double _calcPrimaryAxisVisibility(Rect pageRect, Rect viewportRect, bool isHorizontal) {
+    if (isHorizontal) {
+      if (pageRect.right <= viewportRect.left || pageRect.left >= viewportRect.right) return 0.0;
+      final visibleLeft = pageRect.left < viewportRect.left ? viewportRect.left : pageRect.left;
+      final visibleRight = pageRect.right > viewportRect.right ? viewportRect.right : pageRect.right;
+      return ((visibleRight - visibleLeft) / pageRect.width).clamp(0.0, 1.0);
+    } else {
+      if (pageRect.bottom <= viewportRect.top || pageRect.top >= viewportRect.bottom) return 0.0;
+      final visibleTop = pageRect.top < viewportRect.top ? viewportRect.top : pageRect.top;
+      final visibleBottom = pageRect.bottom > viewportRect.bottom ? viewportRect.bottom : pageRect.bottom;
+      return ((visibleBottom - visibleTop) / pageRect.height).clamp(0.0, 1.0);
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:1326 ---
+    if (_layout == null || _viewSize == null) return null;
+    if (widget.params.calculateCurrentPageNumber != null) {
+      return widget.params.calculateCurrentPageNumber!(_visibleRect, _layout!.pageLayouts, _controller!);
+    }
+
+    final visibleRect = _visibleRect;
+    final layout = _layout!;
+    final isHorizontal = layout.documentSize.width > layout.documentSize.height;
+    final isSimple = _isSimplePageLayout;
+
+    final visible = <int, double>{};
+    for (final i in _pageLayoutIndex!.intersectingAxis(visibleRect, horizontal: isHorizontal)) {
+      final pct = _calcPrimaryAxisVisibility(layout.pageLayouts[i], visibleRect, isHorizontal);
+      if (pct > 0) visible[i + 1] = pct;
+    }
+
+    if (visible.isEmpty) return _pageNumber ?? 1;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer.dart:1327 ---
+    if (widget.params.calculateCurrentPageNumber != null) {
+      return widget.params.calculateCurrentPageNumber!(_visibleRect, _layout!.pageLayouts, _controller!);
+    }
+
+    final visibleRect = _visibleRect;
+    final layout = _layout!;
+    final isHorizontal = layout.documentSize.width > layout.documentSize.height;
+    final isSimple = _isSimplePageLayout;
+
+    final visible = <int, double>{};
+    for (final i in _pageLayoutIndex!.intersectingAxis(visibleRect, horizontal: isHorizontal)) {
+      final pct = _calcPrimaryAxisVisibility(layout.pageLayouts[i], visibleRect, isHorizontal);
+      if (pct > 0) visible[i + 1] = pct;
+    }
+
+    if (visible.isEmpty) return _pageNumber ?? 1;
+
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:73 ---
+    this.calculateInitialZoom,
+    this.calculateCurrentPageNumber,
+    this.onViewerReady,
+    this.onViewSizeChanged,
+    this.onPageChanged,
+    this.getPageRenderingScale,
+    this.scrollByMouseWheel = 0.2,
+    this.scaleByPointerScale = 1.0,
+    this.scrollHorizontallyByMouseWheel = false,
+    this.enableKeyboardNavigation = true,
+    this.scrollByArrowKey = 25.0,
+    this.maxImageBytesCachedOnMemory = 100 * 1024 * 1024,
+    this.imageCacheBudget,
+    this.horizontalCacheExtent = 1.0,
+    this.verticalCacheExtent = 1.0,
+    this.linkHandlerParams,
+    this.viewerOverlayBuilder,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:76 ---
+    this.onViewSizeChanged,
+    this.onPageChanged,
+    this.getPageRenderingScale,
+    this.scrollByMouseWheel = 0.2,
+    this.scaleByPointerScale = 1.0,
+    this.scrollHorizontallyByMouseWheel = false,
+    this.enableKeyboardNavigation = true,
+    this.scrollByArrowKey = 25.0,
+    this.maxImageBytesCachedOnMemory = 100 * 1024 * 1024,
+    this.imageCacheBudget,
+    this.horizontalCacheExtent = 1.0,
+    this.verticalCacheExtent = 1.0,
+    this.linkHandlerParams,
+    this.viewerOverlayBuilder,
+    this.pageOverlaysBuilder,
+    this.loadingBannerBuilder,
+    this.errorBannerBuilder,
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:443 ---
+  /// The function is used to override the default behavior to calculate the current page number.
+  final PdfViewerCalculateCurrentPageNumberFunction? calculateCurrentPageNumber;
+
+  /// Function called when the current page is changed.
+  final PdfPageChangedCallback? onPageChanged;
+
+  /// Function to customize the rendering scale of the page.
+  ///
+  // ignore: deprecated_member_use_from_same_package
+  /// In some cases, if [maxScale]/[onePassRenderingScaleThreshold] is too large,
+  /// certain pages may not be rendered correctly due to memory limitation,
+  /// or anyway they may take too long to render.
+  /// In such cases, you can use this function to customize the rendering scales
+  /// for such pages.
+  ///
+  /// The following fragment is an example of rendering pages always on 300 dpi:
+  /// ```dart
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:446 ---
+  /// Function called when the current page is changed.
+  final PdfPageChangedCallback? onPageChanged;
+
+  /// Function to customize the rendering scale of the page.
+  ///
+  // ignore: deprecated_member_use_from_same_package
+  /// In some cases, if [maxScale]/[onePassRenderingScaleThreshold] is too large,
+  /// certain pages may not be rendered correctly due to memory limitation,
+  /// or anyway they may take too long to render.
+  /// In such cases, you can use this function to customize the rendering scales
+  /// for such pages.
+  ///
+  /// The following fragment is an example of rendering pages always on 300 dpi:
+  /// ```dart
+  /// PdfViewerParams(
+  ///    getPageRenderingScale: (context, page, controller, estimatedScale) {
+  ///     return 300 / 72;
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:875 ---
+        other.calculateInitialZoom == calculateInitialZoom &&
+        other.calculateCurrentPageNumber == calculateCurrentPageNumber &&
+        other.onViewerReady == onViewerReady &&
+        other.onViewSizeChanged == onViewSizeChanged &&
+        other.onPageChanged == onPageChanged &&
+        other.getPageRenderingScale == getPageRenderingScale &&
+        other.scrollByMouseWheel == scrollByMouseWheel &&
+        other.scaleByPointerScale == scaleByPointerScale &&
+        other.scrollHorizontallyByMouseWheel == scrollHorizontallyByMouseWheel &&
+        other.enableKeyboardNavigation == enableKeyboardNavigation &&
+        other.scrollByArrowKey == scrollByArrowKey &&
+        other.horizontalCacheExtent == horizontalCacheExtent &&
+        other.verticalCacheExtent == verticalCacheExtent &&
+        other.linkHandlerParams == linkHandlerParams &&
+        other.viewerOverlayBuilder == viewerOverlayBuilder &&
+        other.pageOverlaysBuilder == pageOverlaysBuilder &&
+        other.loadingBannerBuilder == loadingBannerBuilder &&
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:878 ---
+        other.onViewSizeChanged == onViewSizeChanged &&
+        other.onPageChanged == onPageChanged &&
+        other.getPageRenderingScale == getPageRenderingScale &&
+        other.scrollByMouseWheel == scrollByMouseWheel &&
+        other.scaleByPointerScale == scaleByPointerScale &&
+        other.scrollHorizontallyByMouseWheel == scrollHorizontallyByMouseWheel &&
+        other.enableKeyboardNavigation == enableKeyboardNavigation &&
+        other.scrollByArrowKey == scrollByArrowKey &&
+        other.horizontalCacheExtent == horizontalCacheExtent &&
+        other.verticalCacheExtent == verticalCacheExtent &&
+        other.linkHandlerParams == linkHandlerParams &&
+        other.viewerOverlayBuilder == viewerOverlayBuilder &&
+        other.pageOverlaysBuilder == pageOverlaysBuilder &&
+        other.loadingBannerBuilder == loadingBannerBuilder &&
+        other.errorBannerBuilder == errorBannerBuilder &&
+        other.linkWidgetBuilder == linkWidgetBuilder &&
+        other.pagePaintCallbacks == pagePaintCallbacks &&
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:953 ---
+        calculateInitialZoom.hashCode ^
+        calculateCurrentPageNumber.hashCode ^
+        onViewerReady.hashCode ^
+        onViewSizeChanged.hashCode ^
+        onPageChanged.hashCode ^
+        getPageRenderingScale.hashCode ^
+        scrollByMouseWheel.hashCode ^
+        scaleByPointerScale.hashCode ^
+        scrollHorizontallyByMouseWheel.hashCode ^
+        enableKeyboardNavigation.hashCode ^
+        scrollByArrowKey.hashCode ^
+        horizontalCacheExtent.hashCode ^
+        verticalCacheExtent.hashCode ^
+        linkHandlerParams.hashCode ^
+        viewerOverlayBuilder.hashCode ^
+        pageOverlaysBuilder.hashCode ^
+        loadingBannerBuilder.hashCode ^
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:956 ---
+        onViewSizeChanged.hashCode ^
+        onPageChanged.hashCode ^
+        getPageRenderingScale.hashCode ^
+        scrollByMouseWheel.hashCode ^
+        scaleByPointerScale.hashCode ^
+        scrollHorizontallyByMouseWheel.hashCode ^
+        enableKeyboardNavigation.hashCode ^
+        scrollByArrowKey.hashCode ^
+        horizontalCacheExtent.hashCode ^
+        verticalCacheExtent.hashCode ^
+        linkHandlerParams.hashCode ^
+        viewerOverlayBuilder.hashCode ^
+        pageOverlaysBuilder.hashCode ^
+        loadingBannerBuilder.hashCode ^
+        errorBannerBuilder.hashCode ^
+        linkWidgetBuilder.hashCode ^
+        pagePaintCallbacks.hashCode ^
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx-2.13.1\lib\src\widgets\pdf_viewer_params.dart:1614 ---
+/// Function to guess the current page number based on the visible rectangle and page layouts.
+typedef PdfViewerCalculateCurrentPageNumberFunction = int? Function(
+  Rect visibleRect,
+  List<Rect> pageRects,
+  PdfViewerController controller,
+);
+
+/// Function called when the viewer is ready.
+///
+typedef PdfViewerReadyCallback = void Function(PdfDocument document, PdfViewerController controller);
+
+/// Function to called when the document loading is finished regardless of success or failure.
+///
+/// [documentRef] is the reference to the loaded document.
+/// [loadSucceeded] indicates whether the document was loaded successfully.
+///
+/// The following fragment illustrates how to use the function:
+
+==================== pdfrx_engine openFile & pages setter ====================
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdfrx_entry_functions.dart:87 ---
+  /// See [PdfDocument.openFile].
+  Future<PdfDocument> openFile(
+    String filePath, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+  });
+
+  /// See [PdfDocument.openCustom].
+  Future<PdfDocument> openCustom({
+    required FutureOr<int> Function(Uint8List buffer, int position, int size) read,
+    required int fileSize,
+    required String sourceName,
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+    int? maxSizeToCacheOnMemory,
+    void Function()? onDispose,
+  });
+
+  /// See [PdfDocument.openUri].
+  Future<PdfDocument> openUri(
+    Uri uri, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+    PdfDownloadProgressCallback? progressCallback,
+    bool preferRangeAccess = false,
+    Map<String, String>? headers,
+    bool withCredentials = false,
+    Duration? timeout,
+  });
+
+  /// See [PdfDocument.createNew].
+  Future<PdfDocument> createNew({required String sourceName});
+
+  /// See [PdfDocument.createFromJpegData].
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_document.dart:45 ---
+  /// are loaded progressively when [PdfDocument.loadPagesProgressively] is called explicitly.
+  static Future<PdfDocument> openFile(
+    String filePath, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+  }) => PdfrxEntryFunctions.instance.openFile(
+    filePath,
+    passwordProvider: passwordProvider,
+    firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
+    useProgressiveLoading: useProgressiveLoading,
+  );
+
+  /// Opening the specified asset.
+  ///
+  /// [passwordProvider] is used to provide password for encrypted PDF. See [PdfPasswordProvider] for more info.
+  ///
+  /// [firstAttemptByEmptyPassword] is used to determine whether the first attempt to open the PDF is by empty
+  /// password or not. For more info, see [PdfPasswordProvider].
+  ///
+  /// If [useProgressiveLoading] is true, only the first page is loaded initially and the rest of the pages
+  /// are loaded progressively when [PdfDocument.loadPagesProgressively] is called explicitly.
+  static Future<PdfDocument> openAsset(
+    String name, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+  }) => PdfrxEntryFunctions.instance.openAsset(
+    name,
+    passwordProvider: passwordProvider,
+    firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
+    useProgressiveLoading: useProgressiveLoading,
+  );
+
+  /// Opening the PDF on memory.
+  ///
+  /// [passwordProvider] is used to provide password for encrypted PDF. See [PdfPasswordProvider] for more info.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_document.dart:257 ---
+  /// the pages.
+  set pages(List<PdfPage> value);
+
+  /// Load outline (a.k.a. bookmark).
+  Future<List<PdfOutlineNode>> loadOutline();
+
+  /// Determine whether document handles are identical or not.
+  ///
+  /// It does not mean the document contents (or the document files) are identical.
+  bool isIdenticalDocumentHandle(Object? other);
+
+  /// Assemble the document after modifying pages.
+  ///
+  /// You should call this function after modifying [pages] to make the document consistent and independent from
+  /// the other source documents. If [pages] contains pages from other documents, those documents must be alive
+  /// until this function returns. Do not modify the destination or source documents while assembly is in progress.
+  /// The native PDFium backend delays disposal of the documents used by an already-started assembly until their
+  /// native work completes; source documents that are already disposed are rejected.
+  Future<bool> assemble();
+
+  /// Save the PDF document.
+  ///
+  /// This function internally calls [assemble] before encoding the PDF.
+  Future<Uint8List> encodePdf({bool incremental = false, bool removeSecurity = false});
+
+  /// Execute native document task with the native document handle.
+  ///
+  /// Only supported for native backends (e.g., PDFium).
+  ///
+  /// Please note that this function suspends pdfrx internal PDFium worker during the execution of [task].
+  /// Do not await worker operations or disposal of this document inside [task], and do not retain the handle after
+  /// [task] completes. The native PDFium backend keeps the document alive until [task] completes.
+  ///
+  /// If you modify the document inside [task], make sure to keep consistency of the document after the
+  /// modification; e.g., call [reloadPages] if necessary.
+  ///
+  /// `nativeDocumentHandle` is a pointer to the native PDF document handle (e.g., FPDF_DOCUMENT in PDFium) but
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_page.dart:243 ---
+///   doc.pages[1].rotatedTo(PdfPageRotation.clockwise90),
+///   doc.pages[2].rotatedBy(PdfPageRotation.clockwise90),
+///   doc.pages[3].rotatedCW90(),
+/// ];
+/// await File('fixed.pdf').writeAsBytes(await doc.encodePdf());
+/// ```
+extension PdfPageWithRotationExtension on PdfPage {
+  /// Rotates a page with the specified rotation.
+  ///
+  /// The method returns a new page with rotation equal to [rotation].
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedTo(PdfPageRotation rotation) {
+    if (rotation == this.rotation) {
+      return this; // No rotation change needed
+    }
+    return PdfPageRotated(this, rotation);
+  }
+
+  /// Rotates a page with rotation added to the current rotation.
+  ///
+  /// The method returns a new page with rotation equal to (current rotation + [delta]).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedBy(PdfPageRotation delta) {
+    final newRotation = PdfPageRotation.values[(rotation.index + delta.index) & 3];
+    return rotatedTo(newRotation);
+  }
+
+  /// Rotates a page clockwise by 90 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise90).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedCW90() => rotatedBy(PdfPageRotation.clockwise90);
+
+  /// Rotates a page counter-clockwise by 90 degrees.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_page.dart:244 ---
+///   doc.pages[2].rotatedBy(PdfPageRotation.clockwise90),
+///   doc.pages[3].rotatedCW90(),
+/// ];
+/// await File('fixed.pdf').writeAsBytes(await doc.encodePdf());
+/// ```
+extension PdfPageWithRotationExtension on PdfPage {
+  /// Rotates a page with the specified rotation.
+  ///
+  /// The method returns a new page with rotation equal to [rotation].
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedTo(PdfPageRotation rotation) {
+    if (rotation == this.rotation) {
+      return this; // No rotation change needed
+    }
+    return PdfPageRotated(this, rotation);
+  }
+
+  /// Rotates a page with rotation added to the current rotation.
+  ///
+  /// The method returns a new page with rotation equal to (current rotation + [delta]).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedBy(PdfPageRotation delta) {
+    final newRotation = PdfPageRotation.values[(rotation.index + delta.index) & 3];
+    return rotatedTo(newRotation);
+  }
+
+  /// Rotates a page clockwise by 90 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise90).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedCW90() => rotatedBy(PdfPageRotation.clockwise90);
+
+  /// Rotates a page counter-clockwise by 90 degrees.
+  ///
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_page.dart:266 ---
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedBy(PdfPageRotation delta) {
+    final newRotation = PdfPageRotation.values[(rotation.index + delta.index) & 3];
+    return rotatedTo(newRotation);
+  }
+
+  /// Rotates a page clockwise by 90 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise90).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedCW90() => rotatedBy(PdfPageRotation.clockwise90);
+
+  /// Rotates a page counter-clockwise by 90 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise270).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedCCW90() => rotatedBy(PdfPageRotation.clockwise270);
+
+  /// Rotates a page clockwise by 180 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise180).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotated180() => rotatedBy(PdfPageRotation.clockwise180);
+}
+
+/// Extension to add page renumbering capability to [PdfPage].
+///
+/// This is used internally when assembling documents, but can also be used manually.
+extension PdfPageRenumberedExtension on PdfPage {
+  /// Renumbers a page with the specified page number.
+  ///
+  /// See usage example in [PdfPageRenumberedExtension].
+  PdfPage withPageNumber(int pageNumber) {
+    if (pageNumber == this.pageNumber) {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_page.dart:276 ---
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedCW90() => rotatedBy(PdfPageRotation.clockwise90);
+
+  /// Rotates a page counter-clockwise by 90 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise270).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedCCW90() => rotatedBy(PdfPageRotation.clockwise270);
+
+  /// Rotates a page clockwise by 180 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise180).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotated180() => rotatedBy(PdfPageRotation.clockwise180);
+}
+
+/// Extension to add page renumbering capability to [PdfPage].
+///
+/// This is used internally when assembling documents, but can also be used manually.
+extension PdfPageRenumberedExtension on PdfPage {
+  /// Renumbers a page with the specified page number.
+  ///
+  /// See usage example in [PdfPageRenumberedExtension].
+  PdfPage withPageNumber(int pageNumber) {
+    if (pageNumber == this.pageNumber) {
+      return this; // No page number change needed
+    }
+    return PdfPageRenumbered(this, pageNumber: pageNumber);
+  }
+}
+
+/// Page rotation.
+enum PdfPageRotation { none, clockwise90, clockwise180, clockwise270 }
+
+extension PdfPageRotationEnumExtension on PdfPageRotation {
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_page.dart:283 ---
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotatedCCW90() => rotatedBy(PdfPageRotation.clockwise270);
+
+  /// Rotates a page clockwise by 180 degrees.
+  ///
+  /// This method returns a new page with rotation equal to (current rotation + clockwise180).
+  ///
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotated180() => rotatedBy(PdfPageRotation.clockwise180);
+}
+
+/// Extension to add page renumbering capability to [PdfPage].
+///
+/// This is used internally when assembling documents, but can also be used manually.
+extension PdfPageRenumberedExtension on PdfPage {
+  /// Renumbers a page with the specified page number.
+  ///
+  /// See usage example in [PdfPageRenumberedExtension].
+  PdfPage withPageNumber(int pageNumber) {
+    if (pageNumber == this.pageNumber) {
+      return this; // No page number change needed
+    }
+    return PdfPageRenumbered(this, pageNumber: pageNumber);
+  }
+}
+
+/// Page rotation.
+enum PdfPageRotation { none, clockwise90, clockwise180, clockwise270 }
+
+extension PdfPageRotationEnumExtension on PdfPageRotation {
+  /// Get counter-clockwise 90 degree rotation value from the current rotation.
+  PdfPageRotation get rotateCCW90 => PdfPageRotation.values[(index + 3) % 4];
+
+  /// Get clockwise 90 degree rotation value from the current rotation.
+  PdfPageRotation get rotateCW90 => PdfPageRotation.values[(index + 1) % 4];
+
+  /// Get 180 degree rotation value from the current rotation.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\pdf_page.dart:290 ---
+  /// See usage example in [PdfPageWithRotationExtension].
+  PdfPage rotated180() => rotatedBy(PdfPageRotation.clockwise180);
+}
+
+/// Extension to add page renumbering capability to [PdfPage].
+///
+/// This is used internally when assembling documents, but can also be used manually.
+extension PdfPageRenumberedExtension on PdfPage {
+  /// Renumbers a page with the specified page number.
+  ///
+  /// See usage example in [PdfPageRenumberedExtension].
+  PdfPage withPageNumber(int pageNumber) {
+    if (pageNumber == this.pageNumber) {
+      return this; // No page number change needed
+    }
+    return PdfPageRenumbered(this, pageNumber: pageNumber);
+  }
+}
+
+/// Page rotation.
+enum PdfPageRotation { none, clockwise90, clockwise180, clockwise270 }
+
+extension PdfPageRotationEnumExtension on PdfPageRotation {
+  /// Get counter-clockwise 90 degree rotation value from the current rotation.
+  PdfPageRotation get rotateCCW90 => PdfPageRotation.values[(index + 3) % 4];
+
+  /// Get clockwise 90 degree rotation value from the current rotation.
+  PdfPageRotation get rotateCW90 => PdfPageRotation.values[(index + 1) % 4];
+
+  /// Get 180 degree rotation value from the current rotation.
+  PdfPageRotation get rotate180 => PdfPageRotation.values[(index + 2) % 4];
+
+  /// Add two rotations.
+  PdfPageRotation operator +(PdfPageRotation other) => PdfPageRotation.values[(index + other.index) % 4];
+}
+
+/// Annotation rendering mode.
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\mock\pdfrx_mock.dart:78 ---
+  @override
+  Future<PdfDocument> openFile(
+    String filePath, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+  }) => unimplemented();
+
+  @override
+  Future<PdfDocument> openUri(
+    Uri uri, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+    PdfDownloadProgressCallback? progressCallback,
+    bool preferRangeAccess = false,
+    Map<String, String>? headers,
+    bool withCredentials = false,
+    Duration? timeout,
+  }) => unimplemented();
+
+  @override
+  Future<PdfDocument> createNew({required String sourceName}) => unimplemented();
+
+  @override
+  Future<PdfDocument> createFromJpegData(
+    Uint8List jpegData, {
+    required double width,
+    required double height,
+    required String sourceName,
+  }) => unimplemented();
+
+  @override
+  Future<void> configureFontEnvironment({String? fontCachePath, List<String> fontPaths = const []}) => unimplemented();
+
+  @override
+  Future<void> reloadFonts() => unimplemented();
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\native\pdfrx_pdfium.dart:695 ---
+  @override
+  Future<PdfDocument> openFile(
+    String filePath, {
+    PdfPasswordProvider? passwordProvider,
+    bool firstAttemptByEmptyPassword = true,
+    bool useProgressiveLoading = false,
+  }) async {
+    await _init();
+    return _openByFunc(
+      (password) async => BackgroundWorker.computeWithArena(
+        (arena, params) => _pdfLoadResult(
+          () => pdfium.FPDF_LoadDocument(params.filePath.toUtf8(arena), params.password?.toUtf8(arena) ?? nullptr),
+        ),
+        (filePath: filePath, password: password),
+      ),
+      sourceName: 'file%$filePath',
+      passwordProvider: passwordProvider,
+      firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
+      useProgressiveLoading: useProgressiveLoading,
+    );
+  }
+
+  Future<PdfDocument> _openData(
+    Uint8List data,
+    String sourceName, {
+    required PdfPasswordProvider? passwordProvider,
+    required bool firstAttemptByEmptyPassword,
+    required bool useProgressiveLoading,
+    required int? maxSizeToCacheOnMemory,
+    required void Function()? onDispose,
+  }) {
+    return openCustom(
+      read: (buffer, position, size) {
+        if (position + size > data.length) {
+          size = data.length - position;
+          if (size < 0) return -1;
+        }
+
+--- C:\Users\user\AppData\Local\Pub\Cache\hosted\pub.dev\pdfrx_engine-0.9.3\lib\src\native\pdfrx_pdfium.dart:1474 ---
+  @override
+  set pages(Iterable<PdfPage> newPages) {
+    final previousPageCount = _pages.length;
+    final pages = <PdfPage>[];
+    final changes = <int, PdfPageStatusChange>{};
+    final oldIndexByPage = HashMap<PdfPage, int>.identity();
+    for (var i = 0; i < _pages.length; i++) {
+      oldIndexByPage[_pages[i]] = i;
+    }
+    for (final newPage in newPages) {
+      if (pages.length < _pages.length) {
+        final old = _pages[pages.length];
+        if (identical(newPage, old)) {
+          pages.add(newPage);
+          continue;
+        }
+      }
+
+      if (newPage.unwrap<_PdfPagePdfium>() == null) {
+        throw ArgumentError('Unsupported PdfPage instances found at [${pages.length}]', 'newPages');
+      }
+
+      final newPageNumber = pages.length + 1;
+      final updated = newPage.withPageNumber(newPageNumber);
+      pages.add(updated);
+
+      final oldPageIndex = oldIndexByPage[newPage] ?? -1;
+      if (oldPageIndex != -1) {
+        changes[newPageNumber] = PdfPageStatusChange.moved(page: updated, oldPageNumber: oldPageIndex + 1);
+      } else {
+        changes[newPageNumber] = PdfPageStatusChange.modified(page: updated);
+      }
+    }
+
+    _pages = List.unmodifiable(pages);
+    if (!isDisposed && (changes.isNotEmpty || pages.length != previousPageCount)) {
+      _documentLoadCompleteNotified = false;
