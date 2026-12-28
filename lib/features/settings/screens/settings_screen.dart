@@ -12,7 +12,7 @@ import '../../../core/services/haptic_service.dart';
 import '../../../core/services/theme_notifier.dart';
 import '../../../core/network/worker_client.dart';
 import '../../../core/platform/platform_support.dart';
-import '../../../core/tabs/desktop_session_coordinator.dart';
+import '../../../core/services/account_cache_cleanup.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -168,11 +168,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () async {
-                  if (PlatformSupport.isWindows) {
-                    await DesktopSessionCoordinator.clearForSignOut(
-                      Supabase.instance.client.auth.currentUser?.id,
-                    );
-                  }
+                  final userId = Supabase.instance.client.auth.currentUser?.id;
+                  await AccountCacheCleanup.clearForSignOut(userId: userId);
                   await Supabase.instance.client.auth.signOut();
                   if (context.mounted && Navigator.of(context).canPop()) {
                     Navigator.of(context).pop();
@@ -366,11 +363,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             final userId =
                                 Supabase.instance.client.auth.currentUser?.id;
                             await WorkerClient.instance.deleteAccount();
-                            if (PlatformSupport.isWindows) {
-                              await DesktopSessionCoordinator.clearForSignOut(
-                                userId,
-                              );
-                            }
+                            await AccountCacheCleanup.clearForSignOut(
+                              userId: userId,
+                            );
                             await Supabase.instance.client.auth.signOut();
                             if (!context.mounted) return;
                             if (Navigator.of(context).canPop()) {

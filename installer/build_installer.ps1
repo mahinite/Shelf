@@ -49,7 +49,7 @@ if (-not (Test-Path $pubspecPath)) {
 }
 
 $pubspecContent = Get-Content $pubspecPath -Raw
-$versionMatch = [regex]::Match($pubspecContent, 'version:\s*(\S+)')
+$versionMatch = [regex]::Match($pubspecContent, '(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?\s*$')
 
 if (-not $versionMatch.Success) {
     throw "Could not parse version from pubspec.yaml"

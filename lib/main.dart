@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -311,6 +312,7 @@ class _ShelfAppState extends State<ShelfApp> {
   @override
   void initState() {
     super.initState();
+    if (!UpdateService.autoUpdateChecksEnabled) return;
     // Check for updates after the first frame is rendered.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // We need a BuildContext to show a dialog.
@@ -368,9 +370,13 @@ class _AuthGateState extends State<AuthGate> {
     try {
       final client = Supabase.instance.client;
       _session = client.auth.currentSession;
-      debugPrint('[auth] AuthGate init. currentSession before listener == null? ${_session == null}');
+      if (kDebugMode) {
+        debugPrint('[auth] AuthGate init. currentSession before listener == null? ${_session == null}');
+      }
       _authStateSubscription = client.auth.onAuthStateChange.listen((data) {
-        debugPrint('[auth] onAuthStateChange event=${data.event} sessionBefore=${_session == null ? 'null' : 'non-null'} sessionAfter=${data.session == null ? 'null' : 'non-null'}');
+        if (kDebugMode) {
+          debugPrint('[auth] onAuthStateChange event=${data.event} sessionBefore=${_session == null ? 'null' : 'non-null'} sessionAfter=${data.session == null ? 'null' : 'non-null'}');
+        }
         if (mounted) {
           setState(() {
             _session = data.session;
@@ -378,7 +384,9 @@ class _AuthGateState extends State<AuthGate> {
         }
       });
     } catch (e) {
-      debugPrint('Supabase not initialized in AuthGate (likely in test environment): $e');
+      if (kDebugMode) {
+        debugPrint('Supabase not initialized in AuthGate (likely in test environment): $e');
+      }
     }
   }
 

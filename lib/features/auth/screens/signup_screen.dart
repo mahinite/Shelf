@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -67,18 +68,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
         }
       }
     } on AuthException catch (e, stackTrace) {
-      debugPrint('Exception runtimeType: ${e.runtimeType}');
-      debugPrint('Exception toString(): ${e.toString()}');
-      debugPrint('Stack trace:\n$stackTrace');
+      if (kDebugMode) {
+        debugPrint('Exception runtimeType: ${e.runtimeType}');
+        debugPrint('Exception toString(): ${e.toString()}');
+        debugPrint('Stack trace:\n$stackTrace');
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.message)),
         );
       }
     } catch (e, stackTrace) {
-      debugPrint('Exception runtimeType: ${e.runtimeType}');
-      debugPrint('Exception toString(): ${e.toString()}');
-      debugPrint('Stack trace:\n$stackTrace');
+      if (kDebugMode) {
+        debugPrint('Exception runtimeType: ${e.runtimeType}');
+        debugPrint('Exception toString(): ${e.toString()}');
+        debugPrint('Stack trace:\n$stackTrace');
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('An unexpected error occurred: $e')),
@@ -120,9 +125,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
       // HomeScreen once the session updates, same as the existing
       // email/password login flow.
     } catch (e, stackTrace) {
-      debugPrint('Google sign-in error type: ${e.runtimeType}');
-      debugPrint(e.toString());
-      debugPrint(stackTrace.toString());
+      if (kDebugMode) {
+        debugPrint('Google sign-in error type: ${e.runtimeType}');
+        debugPrint(e.toString());
+        debugPrint(stackTrace.toString());
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not sign in with Google.')),

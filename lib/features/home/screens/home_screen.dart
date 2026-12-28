@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -118,10 +119,9 @@ class _HomeScreenState extends State<HomeScreen> {
       throw Exception('No authenticated user.');
     }
 
-    debugPrint('LOAD ROOMS: user = ${user.id}');
-    debugPrint(
-      'LOAD ROOMS: session exists = ${supabase.auth.currentSession != null}',
-    );
+    if (kDebugMode) {
+      debugPrint('LOAD ROOMS: session exists = ${supabase.auth.currentSession != null}');
+    }
 
     final response = await supabase
         .from('rooms')
@@ -137,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _createRoom() async {
-    debugPrint('CREATE ROOM: started');
+    if (kDebugMode) debugPrint('CREATE ROOM: started');
 
     final controller = TextEditingController();
 
@@ -189,41 +189,38 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     if (name == null || name.isEmpty) {
-      debugPrint('CREATE ROOM: cancelled');
+      if (kDebugMode) debugPrint('CREATE ROOM: cancelled');
       return;
     }
 
-    debugPrint('CREATE ROOM: name = $name');
+    if (kDebugMode) debugPrint('CREATE ROOM: checking auth');
 
     try {
       final supabase = Supabase.instance.client;
 
-      debugPrint('CREATE ROOM: checking auth');
-
       final user = supabase.auth.currentUser;
 
       if (user == null) {
-        debugPrint('CREATE ROOM: NO USER');
+        if (kDebugMode) debugPrint('CREATE ROOM: NO USER');
         throw Exception('No authenticated user.');
       }
 
       final session = supabase.auth.currentSession;
 
-      debugPrint('CREATE ROOM: user = ${user.id}');
-      debugPrint(
-        'CREATE ROOM: session exists = ${session != null}',
-      );
+      if (kDebugMode) {
+        debugPrint('CREATE ROOM: session exists = ${session != null}');
+      }
 
       if (session == null) {
         throw Exception('No active Supabase session.');
       }
 
       if (session.isExpired) {
-        debugPrint('CREATE ROOM: session is expired');
+        if (kDebugMode) debugPrint('CREATE ROOM: session is expired');
         throw Exception('Supabase session has expired.');
       }
 
-      debugPrint('CREATE ROOM: attempting rooms INSERT');
+      if (kDebugMode) debugPrint('CREATE ROOM: attempting rooms INSERT');
 
       final room = await supabase
           .from('rooms')
@@ -234,26 +231,22 @@ class _HomeScreenState extends State<HomeScreen> {
           .select()
           .single();
 
-      debugPrint(
-        'CREATE ROOM: room created = ${room['id']}',
-      );
-
-      debugPrint('CREATE ROOM: adding room member');
+      if (kDebugMode) debugPrint('CREATE ROOM: adding room member');
 
       await supabase.from('room_members').insert({
         'room_id': room['id'],
         'user_id': user.id,
       });
 
-      debugPrint('CREATE ROOM: member created');
+      if (kDebugMode) debugPrint('CREATE ROOM: member created');
 
       if (!mounted) return;
 
       _load(useCache: false);
 
-      debugPrint('CREATE ROOM: complete');
+      if (kDebugMode) debugPrint('CREATE ROOM: complete');
     } catch (error) {
-      debugPrint('CREATE ROOM ERROR: $error');
+      if (kDebugMode) debugPrint('CREATE ROOM ERROR: ${error.runtimeType}');
 
       if (!mounted) return;
 
@@ -378,7 +371,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
 
       // join_room_by_code returns a single room object (not a list)
-      debugPrint('join_room_by_code raw response: $response');
+      if (kDebugMode) {
+        debugPrint('join_room_by_code returned ${response == null ? 'null' : 'room'}');
+      }
       if (response == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Invalid invite code')),

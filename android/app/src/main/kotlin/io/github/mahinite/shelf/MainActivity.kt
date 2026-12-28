@@ -1,4 +1,4 @@
-package com.example.shelf
+package io.github.mahinite.shelf
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -119,7 +119,11 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
   if (request.method !== "DELETE") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,
-      headers: { "Content-Type": "application/json", ...cors },
+      headers: {
+        "Content-Type": "application/json",
+        "Allow": "DELETE, OPTIONS",
+        ...cors,
+      },
     });
   }
 
@@ -207,8 +211,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     return new Response(null, { status: 204, headers: cors });
   }
 
-  // Handle DELETE /account route
-  if (url.pathname === "/account" && request.method === "DELETE") {
+  // Handle /account route (handleDeleteAccount enforces DELETE / OPTIONS and returns 405 otherwise)
+  if (url.pathname === "/account") {
     return handleDeleteAccount(request, env);
   }
 
@@ -226,6 +230,19 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     });
   }
 
+  const method = request.method;
+  const allowedFileMethods = ["GET", "HEAD", "PUT", "DELETE"];
+  if (!allowedFileMethods.includes(method)) {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: {
+        "Content-Type": "application/json",
+        "Allow": "GET, HEAD, PUT, DELETE, OPTIONS",
+        ...cors,
+      },
+    });
+  }
+
   const objectPath = url.pathname.slice("/files/".length);
   if (!objectPath) {
     return new Response(JSON.stringify({ error: "Object path required" }), {
@@ -234,7 +251,6 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     });
   }
 
-  const method = request.method;
   const requestHeaders: Record<string, string> = {};
 
   const contentType = request.headers.get("Content-Type");
@@ -274,56 +290,6 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       service: "s3",
     });
 
-    const isMutatingOrRead = ["GET", "HEAD", "PUT", "DELETE"].includes(method);
-
-    if (!isMutatingOrRead) {
-      const signedRequest = await awsClient.sign(new Request(virtualHostedUrl, {
-        method,
-        headers: requestHeaders,
-        body: body as BodyInit | null,
-      }));
-
-      const isReadRequest = method === "GET" || method === "HEAD";
-      const response = await fetch(signedRequest, {
-        cf: isReadRequest
-          ? {
-              cacheTtl: 3600,
-              cacheEverything: true,
-            }
-          : undefined,
-      });
-
-      const responseHeaders = new Headers(cors);
-
-      const headersToPreserve = [
-        "Content-Type",
-        "Content-Length",
-        "Content-Range",
-        "Accept-Ranges",
-        "ETag",
-        "Last-Modified",
-        "Cache-Control",
-      ];
-
-      for (const header of headersToPreserve) {
-        const value = response.headers.get(header);
-        if (value) {
-          responseHeaders.set(header, value);
-        }
-      }
-
-      if (method === "GET" && response.ok) {
-        responseHeaders.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
-      }
-
-      const responseBody = method === "HEAD" ? null : response.body;
-      return new Response(responseBody, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: responseHeaders,
-      });
-    }
-
     const maxAttempts = 4;
     let lastError: Error | null = null;
 
@@ -335,6 +301,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
           body: body as BodyInit | null,
         }));
 
+        // Edge-cache only the upstream B2 read inside Cloudflare after
+        // checkDocumentAuthorization above has succeeded for this caller.
         const isReadRequest = method === "GET" || method === "HEAD";
         const response = await fetch(signedRequest, {
           cf: isReadRequest
@@ -354,7 +322,6 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
           "Accept-Ranges",
           "ETag",
           "Last-Modified",
-          "Cache-Control",
         ];
 
         for (const header of headersToPreserve) {
@@ -364,8 +331,11 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
           }
         }
 
-        if (method === "GET" && response.ok) {
-          responseHeaders.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+        if (isReadRequest && response.ok) {
+          responseHeaders.set("Cache-Control", "private, max-age=3600");
+          responseHeaders.set("Vary", "Authorization");
+        } else {
+          responseHeaders.set("Cache-Control", "no-store");
         }
 
         const shouldRetry = response.status === 500 || response.status === 502 ||

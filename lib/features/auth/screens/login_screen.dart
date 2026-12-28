@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -51,10 +52,11 @@ class _LoginScreenState extends State<LoginScreen> {
         SnackBar(content: Text(e.message)),
       );
     } catch (e, stackTrace) {
-      // Debug prints for unexpected errors.
-      debugPrint('Login error type: ${e.runtimeType}');
-      debugPrint(e.toString());
-      debugPrint(stackTrace.toString());
+      if (kDebugMode) {
+        debugPrint('Login error type: ${e.runtimeType}');
+        debugPrint(e.toString());
+        debugPrint(stackTrace.toString());
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('An unexpected error occurred.')),
@@ -98,9 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
       // HomeScreen once the session updates, same as the existing
       // email/password login flow.
     } catch (e, stackTrace) {
-      debugPrint('Google sign-in error type: ${e.runtimeType}');
-      debugPrint(e.toString());
-      debugPrint(stackTrace.toString());
+      if (kDebugMode) {
+        debugPrint('Google sign-in error type: ${e.runtimeType}');
+        debugPrint(e.toString());
+        debugPrint(stackTrace.toString());
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not sign in with Google.')),

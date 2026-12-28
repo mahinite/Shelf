@@ -22,6 +22,11 @@ class UpdateService {
   /// Minimum interval between GitHub release check attempts.
   static const Duration _throttleWindow = Duration(hours: 24);
 
+  /// Disabled for the MVP release (updates are delivered manually via GitHub
+  /// Releases). Set back to `true` only after fixing the update dialog context
+  /// and progress state updates.
+  static const bool autoUpdateChecksEnabled = false;
+
   /// Checks for updates and shows a dialog if a newer version is available.
   ///
   /// This method should be called after the first frame is rendered (e.g., using
@@ -34,6 +39,9 @@ class UpdateService {
     BuildContext context, {
     bool force = false,
   }) async {
+    if (!autoUpdateChecksEnabled) {
+      return;
+    }
     try {
       // Ignore if the platform does not support OTA updates (Android only).
       if (PlatformSupport.supportsOtaUpdate) {

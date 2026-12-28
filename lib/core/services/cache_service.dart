@@ -12,16 +12,25 @@ import 'package:path_provider/path_provider.dart';
 /// Mirrors the singleton pattern used by [WorkerClient]:
 /// `CacheService._()` private constructor with a single `instance` accessor.
 class CacheService {
-  CacheService._();
+  CacheService._({Future<Directory> Function()? baseDirectoryProvider})
+      : _baseDirectoryProvider =
+            baseDirectoryProvider ?? getApplicationDocumentsDirectory;
+
+  @visibleForTesting
+  factory CacheService.forTesting(Directory baseDirectory) => CacheService._(
+        baseDirectoryProvider: () async => baseDirectory,
+      );
 
   static final CacheService instance = CacheService._();
 
+  final Future<Directory> Function() _baseDirectoryProvider;
+
   /// Resolves (and creates if necessary) the cache directory at
   /// `<appDocumentsDir>/cache`.
-  Future<Directory> _getCacheDir() async {
-    final base = await getApplicationDocumentsDirectory();
+  Future<Directory> _getCacheDir({bool createIfMissing = true}) async {
+    final base = await _baseDirectoryProvider();
     final cacheDir = Directory('${base.path}/cache');
-    if (!await cacheDir.exists()) {
+    if (createIfMissing && !await cacheDir.exists()) {
       await cacheDir.create(recursive: true);
     }
     return cacheDir;
@@ -34,7 +43,7 @@ class CacheService {
   /// the calling screen.
   Future<List<Map<String, dynamic>>?> readList(String key) async {
     try {
-      final cacheDir = await _getCacheDir();
+      final cacheDir = await _getCacheDir(createIfMissing: false);
       final file = File('${cacheDir.path}/$key.json');
       if (!await file.exists()) return null;
       final contents = await file.readAsString();
@@ -44,36 +53,42 @@ class CacheService {
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
     } catch (e, stack) {
-      debugPrint('CacheService.readList failed for key=$key: $e');
-      debugPrintStack(stackTrace: stack);
+      if (kDebugMode) {
+        debugPrint('CacheService.readList failed for key=$key: $e');
+        debugPrintStack(stackTrace: stack);
+      }
       return null;
     }
   }
 
   /// Writes [items] to cache under [key], creating the `cache/` subdirectory
-  /// if needed. Failures are logged via [debugPrint] rather than rethrown.
+  /// if needed. Failures are logged via [debugPrint] in debug builds rather
+  /// than rethrown.
   Future<void> writeList(String key, List<Map<String, dynamic>> items) async {
     try {
       final cacheDir = await _getCacheDir();
       final file = File('${cacheDir.path}/$key.json');
       await file.writeAsString(jsonEncode(items));
     } catch (e, stack) {
-      debugPrint('CacheService.writeList failed for key=$key: $e');
-      debugPrintStack(stackTrace: stack);
+      if (kDebugMode) {
+        debugPrint('CacheService.writeList failed for key=$key: $e');
+        debugPrintStack(stackTrace: stack);
+      }
     }
   }
 
   /// Deletes the entire `cache/` directory and all cached files.
-  /// Intended to be wired to a Settings "clear cache" button in a later phase.
   Future<void> clearAll() async {
     try {
-      final cacheDir = await _getCacheDir();
+      final cacheDir = await _getCacheDir(createIfMissing: false);
       if (await cacheDir.exists()) {
         await cacheDir.delete(recursive: true);
       }
     } catch (e, stack) {
-      debugPrint('CacheService.clearAll failed: $e');
-      debugPrintStack(stackTrace: stack);
+      if (kDebugMode) {
+        debugPrint('CacheService.clearAll failed (${e.runtimeType})');
+        debugPrintStack(stackTrace: stack);
+      }
     }
   }
 }

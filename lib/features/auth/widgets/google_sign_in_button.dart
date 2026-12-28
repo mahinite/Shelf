@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -59,9 +60,11 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
         SnackBar(content: Text(e.message)),
       );
     } catch (e, stackTrace) {
-      debugPrint('Google Sign-In error type: ${e.runtimeType}');
-      debugPrint(e.toString());
-      debugPrint(stackTrace.toString());
+      if (kDebugMode) {
+        debugPrint('Google Sign-In error type: ${e.runtimeType}');
+        debugPrint(e.toString());
+        debugPrint(stackTrace.toString());
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('An unexpected error occurred.')),
