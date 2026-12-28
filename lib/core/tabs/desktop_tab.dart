@@ -26,7 +26,7 @@ int normalizeQuarterTurns(int turns) => ((turns % 4) + 4) % 4;
 ///
 /// Deliberately avoids coupling to `pdfrx` controllers, widgets, or
 /// `BuildContext` so duplicate tabs viewing the same [Document] retain
-/// independent page, zoom/fit, scroll, and session-only rotation values.
+/// independent page, zoom/fit, scroll, and rotation values.
 @immutable
 class PdfReadingState {
   const PdfReadingState({
@@ -63,7 +63,8 @@ class PdfReadingState {
   /// Last observed vertical offset in document coordinates (when supported).
   final double scrollY;
 
-  /// Current tab-session-only rotation in clockwise 90-degree increments (`0..3`).
+  /// Current rotation in clockwise 90-degree increments (`0..3`), persisted
+  /// per tab across Windows desktop restarts.
   final int rotationQuarterTurns;
 
   PdfReadingState copyWith({

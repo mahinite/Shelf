@@ -53,6 +53,7 @@ class DocumentScreen extends StatefulWidget {
     this.onPdfStateChanged,
     this.registerSnapshotProvider,
     this.unregisterSnapshotProvider,
+    this.onDocumentUpdated,
   });
 
   final Document document;
@@ -82,6 +83,11 @@ class DocumentScreen extends StatefulWidget {
   /// Unregisters this screen's snapshot provider using identity matching.
   final void Function(String tabId, PdfStateSnapshotProvider provider)?
       unregisterSnapshotProvider;
+
+  /// Notifies the desktop tab shell when this document's metadata (such as
+  /// `updatedAt`, `filePath`, or `pageCount`) changes in-session so persisted
+  /// session cache keys stay current.
+  final ValueChanged<Document>? onDocumentUpdated;
 
   @override
   State<DocumentScreen> createState() => _DocumentScreenState();
@@ -392,6 +398,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
       position: _document.position,
       createdBy: _document.createdBy,
     );
+    widget.onDocumentUpdated?.call(_document);
 
     // Ensure the pre-append PDF version cannot be served again.
     DocumentCacheManager.instance.invalidateDocumentVersion(

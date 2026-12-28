@@ -15,6 +15,7 @@ import 'core/services/haptic_service.dart';
 import 'core/services/theme_notifier.dart';
 import 'core/services/update_service.dart';
 import 'core/platform/platform_support.dart';
+import 'core/tabs/desktop_session_coordinator.dart';
 import 'core/widgets/desktop_shell.dart';
 
 Future<void> main() async {
@@ -62,6 +63,9 @@ Future<void> main() async {
     // overwrite persisted normal window bounds.
     windowSizeListener = _WindowSizeListener();
     windowManager.addListener(windowSizeListener);
+
+    windowClosePlatformBridge.setPreventClose = windowManager.setPreventClose;
+    windowClosePlatformBridge.destroy = windowManager.destroy;
   }
 
   // Set up crash logging before runApp
@@ -102,7 +106,12 @@ Future<void> main() async {
   await ThemeModeNotifier.instance.load();
   await HapticService.instance.load();
 
-  runApp(const ShelfApp());
+  runApp(
+    ShelfApp(
+      onRegisterWindowCloseHandler: windowSizeListener?.setCloseHandlerForUser,
+      onRegisterWindowFocusHandler: windowSizeListener?.setFocusHandlerForUser,
+    ),
+  );
 
   // Reveal the Windows window only after the first application frame has been
   // rendered, avoiding any unpainted white surface or early maximize race.
@@ -128,9 +137,69 @@ class _WindowSizeListener with WindowListener {
 
   Timer? _debounceTimer;
   bool _isReady = false;
+  int _closeHandlerVersion = 0;
+  String? _closeHandlerOwner;
+  String? _focusHandlerOwner;
+  Future<void> Function()? _closeHandler;
+  VoidCallback? _focusHandler;
 
   void markReady() {
     _isReady = true;
+  }
+
+  void setCloseHandlerForUser(
+    String userId,
+    Future<void> Function()? handler,
+  ) {
+    if (handler == null) {
+      if (_closeHandlerOwner != userId) return;
+      _closeHandlerOwner = null;
+      _closeHandler = null;
+    } else {
+      _closeHandlerOwner = userId;
+      _closeHandler = handler;
+    }
+    final version = ++_closeHandlerVersion;
+    final prevent = _closeHandler != null;
+    unawaited(
+      windowManager.setPreventClose(prevent).catchError((Object e) {
+        if (version == _closeHandlerVersion) {
+          debugPrint('windowManager.setPreventClose($prevent) failed: $e');
+        }
+      }),
+    );
+  }
+
+  void setFocusHandlerForUser(String userId, VoidCallback? handler) {
+    if (handler == null) {
+      if (_focusHandlerOwner != userId) return;
+      _focusHandlerOwner = null;
+      _focusHandler = null;
+    } else {
+      _focusHandlerOwner = userId;
+      _focusHandler = handler;
+    }
+  }
+
+  @override
+  void onWindowClose() {
+    _debounceTimer?.cancel();
+    final handler = _closeHandler;
+    if (handler == null) {
+      unawaited(
+        windowManager
+            .setPreventClose(false)
+            .catchError((_) {})
+            .then((_) => windowManager.destroy()),
+      );
+      return;
+    }
+    unawaited(handler());
+  }
+
+  @override
+  void onWindowFocus() {
+    _focusHandler?.call();
   }
 
   @override
@@ -177,7 +246,16 @@ class _WindowSizeListener with WindowListener {
 }
 
 class ShelfApp extends StatefulWidget {
-  const ShelfApp({super.key});
+  const ShelfApp({
+    super.key,
+    this.onRegisterWindowCloseHandler,
+    this.onRegisterWindowFocusHandler,
+  });
+
+  final void Function(String userId, Future<void> Function()? handler)?
+      onRegisterWindowCloseHandler;
+  final void Function(String userId, VoidCallback? handler)?
+      onRegisterWindowFocusHandler;
 
   @override
   State<ShelfApp> createState() => _ShelfAppState();
@@ -210,7 +288,10 @@ class _ShelfAppState extends State<ShelfApp> {
           theme: AppTheme.theme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
-home: const AuthGate(),
+          home: AuthGate(
+            onRegisterWindowCloseHandler: widget.onRegisterWindowCloseHandler,
+            onRegisterWindowFocusHandler: widget.onRegisterWindowFocusHandler,
+          ),
         );
       },
     );
@@ -218,7 +299,16 @@ home: const AuthGate(),
 }
 
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
+  const AuthGate({
+    super.key,
+    this.onRegisterWindowCloseHandler,
+    this.onRegisterWindowFocusHandler,
+  });
+
+  final void Function(String userId, Future<void> Function()? handler)?
+      onRegisterWindowCloseHandler;
+  final void Function(String userId, VoidCallback? handler)?
+      onRegisterWindowFocusHandler;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -258,7 +348,21 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     if (_session != null) {
       if (PlatformSupport.isWindows) {
-        return DesktopShell(key: ValueKey(_session!.user.id));
+        final userId = _session!.user.id;
+        return DesktopShell(
+          key: ValueKey(userId),
+          userId: userId,
+          onRegisterWindowCloseHandler:
+              widget.onRegisterWindowCloseHandler == null
+                  ? null
+                  : (handler) =>
+                      widget.onRegisterWindowCloseHandler!(userId, handler),
+          onRegisterWindowFocusHandler:
+              widget.onRegisterWindowFocusHandler == null
+                  ? null
+                  : (handler) =>
+                      widget.onRegisterWindowFocusHandler!(userId, handler),
+        );
       }
       return const HomeScreen();
     }

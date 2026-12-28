@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../features/documents/models/document.dart';
+import 'desktop_session.dart';
 import 'desktop_tab.dart';
 
 /// State controller for Windows browser-style tabs.
@@ -351,5 +352,163 @@ class DesktopTabController extends ChangeNotifier {
       notifyListeners();
     }
     return true;
+  }
+
+  /// Synchronously pulls the latest valid [PdfReadingState] from every
+  /// registered [PdfStateSnapshotProvider] and updates internal tab state
+  /// silently (no [notifyListeners] call).
+  ///
+  /// Used by W6 shutdown and lifecycle flushes so pending throttled scroll,
+  /// zoom, page, or rotation updates are never lost.
+  Map<String, PdfReadingState> captureAllPdfStates() {
+    final captured = <String, PdfReadingState>{};
+    for (int i = 0; i < _tabs.length; i++) {
+      final tab = _tabs[i];
+      if (!tab.isPdf) continue;
+
+      final provider = _pdfStateSnapshotProviders[tab.id];
+      if (provider != null) {
+        final latest = provider();
+        if (latest != null && latest != tab.pdfState) {
+          _tabs[i] = tab.copyWith(pdfState: latest);
+          captured[tab.id] = latest;
+          continue;
+        }
+      }
+      if (tab.pdfState != null) {
+        captured[tab.id] = tab.pdfState!;
+      }
+    }
+    return Map<String, PdfReadingState>.unmodifiable(captured);
+  }
+
+  /// Atomically hydrates the tab strip from a persisted W6 session snapshot.
+  ///
+  /// - Always places pinned Home at index `0`.
+  /// - Skips Settings and any non-PDF entries.
+  /// - Allocates fresh unique tab IDs for every restored PDF tab (preserving
+  ///   intentional duplicates and independent [PdfReadingState] values).
+  /// - Clears session-only closed-tab history and notifies listeners once.
+  ///
+  /// Returns the newly created PDF [DesktopTab] instances in visual order so
+  /// the session coordinator can track only restored tabs for deferred
+  /// Supabase verification.
+  List<DesktopTab> restoreSession({
+    required List<SavedDesktopTab> tabs,
+    int activeTabSlot = 0,
+  }) {
+    _tabs
+      ..clear()
+      ..add(const DesktopTab.home(id: homeTabId));
+    _closedHistory.clear();
+    _pdfStateSnapshotProviders.clear();
+
+    final restoredPdfs = <DesktopTab>[];
+    int mappedActiveIndex = 0;
+
+    for (int i = 0; i < tabs.length; i++) {
+      final entry = tabs[i];
+      if (entry.isHome) {
+        if (i <= activeTabSlot) {
+          mappedActiveIndex = 0;
+        }
+        continue;
+      }
+      if (!entry.isPdf) continue;
+
+      final restoredTab = DesktopTab.pdf(
+        id: _allocatePdfTabId(),
+        document: entry.toFallbackDocument(),
+        roomCreatedBy: entry.roomCreatedBy,
+        pdfState: entry.pdfState ?? const PdfReadingState(),
+      );
+      final insertedIndex = _tabs.length;
+      _tabs.add(restoredTab);
+      restoredPdfs.add(restoredTab);
+      if (i <= activeTabSlot) {
+        mappedActiveIndex = insertedIndex;
+      }
+    }
+
+    _activeTabId = _tabs[mappedActiveIndex.clamp(0, _tabs.length - 1)].id;
+    notifyListeners();
+    return List<DesktopTab>.unmodifiable(restoredPdfs);
+  }
+
+  /// Refreshes metadata (`title`, `updatedAt`, `filePath`, `pageCount`, etc.)
+  /// on every open PDF tab referencing [updated.id], preserving tab IDs,
+  /// `roomCreatedBy`, and [PdfReadingState].
+  ///
+  /// Returns `true` and notifies listeners once if any tab changed.
+  bool updateDocument(Document updated) {
+    bool changed = false;
+    for (int i = 0; i < _tabs.length; i++) {
+      final tab = _tabs[i];
+      final current = tab.document;
+      if (!tab.isPdf || current == null || current.id != updated.id) {
+        continue;
+      }
+
+      final metadataChanged = tab.title != updated.title ||
+          current.chapterId != updated.chapterId ||
+          current.updatedAt != updated.updatedAt ||
+          current.filePath != updated.filePath ||
+          current.fileSize != updated.fileSize ||
+          current.pageCount != updated.pageCount ||
+          current.position != updated.position;
+      if (!metadataChanged) continue;
+
+      _tabs[i] = tab.copyWith(
+        title: updated.title,
+        document: updated,
+      );
+      changed = true;
+    }
+
+    if (changed) {
+      notifyListeners();
+    }
+    return changed;
+  }
+
+  /// Removes all matching non-Home tabs in a single batch **without** pushing
+  /// them into closed-tab history (used when Supabase confirms restored
+  /// documents were deleted or revoked).
+  ///
+  /// If the active tab is removed, selects the nearest surviving tab to its
+  /// left (guaranteed at least Home at index `0`). Returns the removed count.
+  int closeTabsByIds(Set<String> tabIds) {
+    if (tabIds.isEmpty) return 0;
+
+    final previousActiveIndex = activeIndex;
+    final activeRemoved = tabIds.contains(_activeTabId);
+    int removedCount = 0;
+    int removedBeforeActive = 0;
+
+    for (int i = _tabs.length - 1; i >= 1; i--) {
+      final tab = _tabs[i];
+      if (!tabIds.contains(tab.id)) continue;
+
+      _tabs.removeAt(i);
+      _pdfStateSnapshotProviders.remove(tab.id);
+      removedCount++;
+      if (i < previousActiveIndex) {
+        removedBeforeActive++;
+      }
+    }
+
+    if (removedCount == 0) return 0;
+
+    if (activeRemoved) {
+      final fallbackIndex =
+          (previousActiveIndex - removedBeforeActive - 1).clamp(
+        0,
+        _tabs.length - 1,
+      );
+      _activeTabId = _tabs[fallbackIndex].id;
+    }
+
+    notifyListeners();
+    return removedCount;
   }
 }

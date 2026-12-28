@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shelf/core/tabs/desktop_session.dart';
 import 'package:shelf/core/tabs/desktop_tab.dart';
 import 'package:shelf/core/tabs/desktop_tab_controller.dart';
 import 'package:shelf/features/documents/models/document.dart';
@@ -787,6 +788,169 @@ void main() {
 
       controller.dispose();
       expect(controller.hasPdfStateSnapshotProvider(pdf.id), isFalse);
+    });
+  });
+
+  group('W6 session restore, captureAllPdfStates, updateDocument, closeTabsByIds',
+      () {
+    test('restoreSession enforces Home at 0, preserves duplicates, clears history, and notifies once',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      // Seed prior closed-tab history that must be cleared on restore.
+      final temp = controller.openPdf(_makeDoc(id: 'old', title: 'Old.pdf'));
+      controller.closeTab(temp.id);
+      expect(controller.closedHistoryCount, equals(1));
+
+      final updatedAt = DateTime.utc(2026, 8, 1);
+      final savedTabs = <SavedDesktopTab>[
+        const SavedDesktopTab.home(),
+        SavedDesktopTab.pdf(
+          documentId: 'doc-shared',
+          chapterId: 'ch-1',
+          title: 'Shared.pdf',
+          updatedAt: updatedAt,
+          roomCreatedBy: 'owner-1',
+          pdfState: const PdfReadingState(
+            page: 5,
+            fitMode: PdfFitMode.fitWidth,
+            isManualZoom: true,
+            zoom: 1.5,
+            scrollY: 420.0,
+            rotationQuarterTurns: 1,
+          ),
+        ),
+        SavedDesktopTab.pdf(
+          documentId: 'doc-shared',
+          chapterId: 'ch-1',
+          title: 'Shared.pdf',
+          updatedAt: updatedAt,
+          roomCreatedBy: 'owner-1',
+          pdfState: const PdfReadingState(
+            page: 2,
+            fitMode: PdfFitMode.fitPage,
+            scrollY: 30.0,
+            rotationQuarterTurns: 3,
+          ),
+        ),
+      ];
+
+      int notifications = 0;
+      controller.addListener(() => notifications++);
+
+      final restored = controller.restoreSession(
+        tabs: savedTabs,
+        activeTabSlot: 2,
+      );
+
+      expect(notifications, equals(1));
+      expect(controller.closedHistoryCount, equals(0));
+      expect(controller.count, equals(3));
+      expect(controller.tabs[0].isHome, isTrue);
+      expect(controller.tabs[0].id, equals(DesktopTabController.homeTabId));
+      expect(restored.length, equals(2));
+      expect(restored[0].id, isNot(equals(restored[1].id)));
+      expect(restored[0].pdfState!.rotationQuarterTurns, equals(1));
+      expect(restored[1].pdfState!.rotationQuarterTurns, equals(3));
+      expect(controller.activeTabId, equals(restored[1].id));
+    });
+
+    test('captureAllPdfStates pulls live provider state silently without notifying',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tabA = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final tabB = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+
+      const liveA = PdfReadingState(
+        page: 11,
+        fitMode: PdfFitMode.fitWidth,
+        isManualZoom: true,
+        zoom: 1.75,
+        scrollY: 640.0,
+        rotationQuarterTurns: 2,
+      );
+      controller.registerPdfStateSnapshotProvider(tabA.id, () => liveA);
+
+      int notifications = 0;
+      controller.addListener(() => notifications++);
+
+      final captured = controller.captureAllPdfStates();
+      expect(notifications, equals(0));
+      expect(captured[tabA.id], equals(liveA));
+      expect(captured[tabB.id], equals(const PdfReadingState()));
+      expect(controller.tabById(tabA.id)!.pdfState, equals(liveA));
+    });
+
+    test('updateDocument updates all duplicate tabs without resetting reading state',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final initialDoc = _makeDoc(id: 'shared', title: 'Old Title');
+      final tabA = controller.openPdf(initialDoc, roomCreatedBy: 'owner-1');
+      final tabB = controller.openPdf(initialDoc, roomCreatedBy: 'owner-1');
+      controller.updatePdfState(
+        tabA.id,
+        (s) => s.copyWith(page: 6, rotationQuarterTurns: 1),
+        notify: false,
+      );
+
+      final updatedDoc = Document(
+        id: 'shared',
+        chapterId: 'ch-2',
+        title: 'New Title',
+        createdAt: initialDoc.createdAt,
+        updatedAt: DateTime.utc(2026, 9, 10),
+        filePath: 'documents/shared-v2.pdf',
+        pageCount: 30,
+        position: 1,
+      );
+
+      int notifications = 0;
+      controller.addListener(() => notifications++);
+
+      expect(controller.updateDocument(updatedDoc), isTrue);
+      expect(notifications, equals(1));
+      expect(controller.tabById(tabA.id)!.title, equals('New Title'));
+      expect(controller.tabById(tabB.id)!.title, equals('New Title'));
+      expect(
+        controller.tabById(tabA.id)!.document!.updatedAt,
+        equals(updatedDoc.updatedAt),
+      );
+      expect(controller.tabById(tabA.id)!.pdfState!.page, equals(6));
+      expect(
+        controller.tabById(tabA.id)!.pdfState!.rotationQuarterTurns,
+        equals(1),
+      );
+      expect(controller.tabById(tabA.id)!.roomCreatedBy, equals('owner-1'));
+
+      // Identical second call is a no-op.
+      expect(controller.updateDocument(updatedDoc), isFalse);
+      expect(notifications, equals(1));
+    });
+
+    test('closeTabsByIds removes confirmed unavailable tabs without adding to history',
+        () {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tabA = controller.openPdf(_makeDoc(id: 'a', title: 'A.pdf'));
+      final tabB = controller.openPdf(_makeDoc(id: 'b', title: 'B.pdf'));
+      final tabC = controller.openPdf(_makeDoc(id: 'c', title: 'C.pdf'));
+      controller.activateTab(tabB.id);
+
+      final removed = controller.closeTabsByIds({
+        DesktopTabController.homeTabId, // protected
+        tabA.id,
+        tabB.id,
+      });
+
+      expect(removed, equals(2));
+      expect(controller.closedHistoryCount, equals(0));
+      expect(controller.count, equals(2));
+      expect(controller.tabs[0].isHome, isTrue);
+      expect(controller.tabs[1].id, equals(tabC.id));
+      expect(controller.activeTabId, equals(DesktopTabController.homeTabId));
     });
   });
 }

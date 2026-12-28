@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shelf/core/services/library_refresh.dart';
+import 'package:shelf/core/tabs/desktop_session.dart';
+import 'package:shelf/core/tabs/desktop_session_coordinator.dart';
+import 'package:shelf/core/tabs/desktop_session_store.dart';
 import 'package:shelf/core/tabs/desktop_tab.dart';
 import 'package:shelf/core/tabs/desktop_tab_controller.dart';
 import 'package:shelf/core/tabs/desktop_tab_scope.dart';
@@ -1781,4 +1788,328 @@ void main() {
       expect(controller.activeTab.id, isNot(equals(b.id)));
     });
   });
+
+  group('W6 desktop session restoration & close flow', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    testWidgets(
+        'DesktopShell restores saved tabs, refreshes metadata, drops confirmed missing duplicates, and shows one dismissible notice',
+        (tester) async {
+      await _setSurfaceSize(tester, const Size(1100, 760));
+      final store = DesktopSessionStore();
+      final docKeep = _makeDoc('doc-keep', 'Keep.pdf');
+      final docGone = _makeDoc('doc-gone', 'Gone.pdf');
+
+      await store.save(
+        DesktopSessionSnapshot.fromTabs(
+          userId: 'u-w6',
+          tabs: [
+            const DesktopTab.home(id: 'home'),
+            DesktopTab.pdf(
+              id: 'pdf-1',
+              document: docKeep,
+              pdfState: const PdfReadingState(
+                page: 3,
+                fitMode: PdfFitMode.fitWidth,
+                rotationQuarterTurns: 1,
+              ),
+            ),
+            DesktopTab.pdf(
+              id: 'pdf-2',
+              document: docGone,
+              pdfState: const PdfReadingState(page: 8),
+            ),
+            DesktopTab.pdf(
+              id: 'pdf-3',
+              document: docGone,
+              pdfState: const PdfReadingState(page: 2),
+            ),
+          ],
+          activeTabId: 'pdf-2',
+        ),
+      );
+
+      VoidCallback? focusHandler;
+      Future<void> Function()? closeHandler;
+
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            userId: 'u-w6',
+            isWindows: true,
+            sessionStore: store,
+            verifyDocuments: (ids) async => [
+              Document(
+                id: 'doc-keep',
+                chapterId: 'ch-1',
+                title: 'Keep Updated.pdf',
+                createdAt: docKeep.createdAt,
+                updatedAt: DateTime.utc(2026, 6, 1),
+                position: 0,
+              ),
+            ],
+            onRegisterWindowCloseHandler: (handler) => closeHandler = handler,
+            onRegisterWindowFocusHandler: (handler) => focusHandler = handler,
+            homeBuilder: (_) => const Text('Home'),
+            pdfBuilder: (_, t) => Text('PDF:${t.title}:${t.pdfState?.page}'),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(closeHandler, isNotNull);
+      expect(focusHandler, isNotNull);
+      expect(controller.count, equals(2)); // Home + Keep Updated
+      expect(controller.tabs[1].title, equals('Keep Updated.pdf'));
+      expect(controller.tabs[1].pdfState!.rotationQuarterTurns, equals(1));
+      // Active tab was Gone -> falls back cleanly to Keep Updated.
+      expect(controller.activeTab.title, equals('Keep Updated.pdf'));
+      // Exactly one summary notice shown for the confirmed unavailable document.
+      expect(
+        find.byKey(const ValueKey('session-unavailable-notice')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('1 document from your last session is no longer available.'),
+        findsOneWidget,
+      );
+
+      // Dismiss notice cleanly.
+      await tester.tap(find.byTooltip('Dismiss'));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('session-unavailable-notice')),
+        findsNothing,
+      );
+    });
+
+    test(
+        'offline restore keeps all tabs with no notice, then deferred re-check drops only restored unavailable tabs',
+        () async {
+      final store = DesktopSessionStore();
+      final docKeep = _makeDoc('doc-keep', 'Keep.pdf');
+      final docGone = _makeDoc('doc-gone', 'Gone.pdf');
+      final bus = LibraryRefreshBus();
+
+      await store.save(
+        DesktopSessionSnapshot.fromTabs(
+          userId: 'u-offline',
+          tabs: [
+            const DesktopTab.home(id: 'home'),
+            DesktopTab.pdf(
+              id: 'pdf-1',
+              document: docKeep,
+              pdfState: const PdfReadingState(
+                page: 4,
+                rotationQuarterTurns: 2,
+              ),
+            ),
+            DesktopTab.pdf(
+              id: 'pdf-2',
+              document: docGone,
+              pdfState: const PdfReadingState(page: 8),
+            ),
+          ],
+          activeTabId: 'pdf-2',
+        ),
+      );
+
+      bool isOnline = false;
+      int verifyCalls = 0;
+      final notices = <int>[];
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final coordinator = DesktopSessionCoordinator(
+        userId: 'u-offline',
+        controller: controller,
+        store: store,
+        refreshBus: bus,
+        minVerifyInterval: Duration.zero,
+        isAuthSessionActive: () => true,
+        onDocumentsUnavailable: notices.add,
+        verifyDocuments: (ids) async {
+          verifyCalls++;
+          if (!isOnline) {
+            throw TimeoutException('offline');
+          }
+          return [
+            Document(
+              id: 'doc-keep',
+              chapterId: 'ch-1',
+              title: 'Keep Refreshed.pdf',
+              createdAt: docKeep.createdAt,
+              updatedAt: DateTime.utc(2026, 7, 1),
+              position: 0,
+            ),
+          ];
+        },
+      );
+      addTearDown(bus.dispose);
+      addTearDown(coordinator.dispose);
+
+      await coordinator.start();
+      await pumpEventQueue();
+
+      // Offline: ALL saved tabs remain open, zero notice shown.
+      expect(verifyCalls, equals(1));
+      expect(controller.count, equals(3));
+      expect(coordinator.unverifiedDocumentCount, equals(2));
+      expect(notices, isEmpty);
+
+      // User opens a brand-new tab of doc-gone after startup; deferred
+      // verification must NOT auto-close this freshly opened tab.
+      final freshTab = controller.openPdf(docGone);
+      expect(controller.count, equals(4));
+
+      // Connectivity returns -> focus triggers deferred verification.
+      isOnline = true;
+      coordinator.onWindowResumedOrFocused();
+      await pumpEventQueue();
+
+      expect(verifyCalls, equals(2));
+      expect(coordinator.unverifiedDocumentCount, equals(0));
+      expect(notices, equals([1]));
+      expect(controller.tabById(freshTab.id), isNotNull);
+      expect(
+        controller.tabs.where((t) => t.document?.id == 'doc-gone').length,
+        equals(1),
+      );
+      expect(controller.tabs[1].title, equals('Keep Refreshed.pdf'));
+      expect(controller.tabs[1].pdfState!.rotationQuarterTurns, equals(2));
+    });
+
+    test(
+        'flushAndAllowClose captures pending silent state, prevents re-entrancy, and closes even when save fails',
+        () async {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      final tab = controller.openPdf(_makeDoc('d1', 'Notes.pdf'));
+      const pending = PdfReadingState(
+        page: 15,
+        fitMode: PdfFitMode.fitWidth,
+        isManualZoom: true,
+        zoom: 2.0,
+        scrollY: 1200.0,
+        rotationQuarterTurns: 3,
+      );
+      controller.registerPdfStateSnapshotProvider(tab.id, () => pending);
+
+      final store = DesktopSessionStore();
+      int destroyCalls = 0;
+      final bus = LibraryRefreshBus();
+      final coordinator = DesktopSessionCoordinator(
+        userId: 'u-close',
+        controller: controller,
+        store: store,
+        refreshBus: bus,
+        allowWindowDestroy: () async => destroyCalls++,
+        isAuthSessionActive: () => true,
+      );
+      addTearDown(coordinator.dispose);
+      addTearDown(bus.dispose);
+
+      await coordinator.flushAndAllowClose();
+      // Second call must be ignored by re-entrancy guard.
+      await coordinator.flushAndAllowClose();
+
+      expect(destroyCalls, equals(1));
+      final saved = await store.load('u-close');
+      expect(saved, isNotNull);
+      expect(saved!.tabs[1].pdfState, equals(pending));
+
+      // Verify failing/throwing save never traps the window on close.
+      final failingStore = _ThrowingSaveStore();
+      int failedDestroyCalls = 0;
+      final loggedErrors = <Object>[];
+      final failCoordinator = DesktopSessionCoordinator(
+        userId: 'u-fail',
+        controller: controller,
+        store: failingStore,
+        refreshBus: bus,
+        allowWindowDestroy: () async => failedDestroyCalls++,
+        isAuthSessionActive: () => true,
+        logError: (error, _) => loggedErrors.add(error),
+      );
+      addTearDown(failCoordinator.dispose);
+
+      await failCoordinator.flushAndAllowClose();
+      expect(failedDestroyCalls, equals(1));
+      expect(loggedErrors.length, equals(1));
+    });
+
+    test('clearForSignOut wipes session and prevents dispose from re-writing it',
+        () async {
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+      controller.openPdf(_makeDoc('d1', 'Private.pdf'));
+
+      final store = DesktopSessionStore();
+      final bus = LibraryRefreshBus();
+      final coordinator = DesktopSessionCoordinator(
+        userId: 'u-signout',
+        controller: controller,
+        store: store,
+        refreshBus: bus,
+        isAuthSessionActive: () => true,
+      );
+      addTearDown(bus.dispose);
+
+      await coordinator.flushNow();
+      expect(await store.load('u-signout'), isNotNull);
+
+      await DesktopSessionCoordinator.clearForSignOut(
+        'u-signout',
+        store: store,
+      );
+      coordinator.dispose();
+
+      expect(await store.load('u-signout'), isNull);
+    });
+
+    testWidgets('Android ignores desktop session hooks and restore',
+        (tester) async {
+      bool registeredClose = false;
+      bool registeredFocus = false;
+      final controller = DesktopTabController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          home: DesktopShell(
+            controller: controller,
+            userId: 'u-android',
+            isWindows: false,
+            onRegisterWindowCloseHandler: (_) => registeredClose = true,
+            onRegisterWindowFocusHandler: (_) => registeredFocus = true,
+            homeBuilder: (_) => const Text('Android Home'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Android Home'), findsOneWidget);
+      expect(registeredClose, isFalse);
+      expect(registeredFocus, isFalse);
+    });
+  });
+}
+
+class _ThrowingSaveStore extends DesktopSessionStore {
+  @override
+  Future<DesktopSessionSnapshot?> load(String userId) async => null;
+
+  @override
+  Future<void> save(DesktopSessionSnapshot snapshot) async {
+    throw StateError('disk full');
+  }
+
+  @override
+  Future<void> clear(String userId) async {}
 }

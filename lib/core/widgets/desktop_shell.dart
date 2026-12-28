@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../features/documents/models/document.dart';
 import '../../features/documents/screens/document_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../platform/platform_support.dart';
+import '../tabs/desktop_session_coordinator.dart';
+import '../tabs/desktop_session_store.dart';
 import '../tabs/desktop_tab.dart';
 import '../tabs/desktop_tab_controller.dart';
 import '../tabs/desktop_tab_scope.dart';
@@ -23,6 +28,12 @@ class DesktopShell extends StatefulWidget {
   const DesktopShell({
     super.key,
     this.controller,
+    this.userId,
+    this.sessionCoordinator,
+    this.sessionStore,
+    this.verifyDocuments,
+    this.onRegisterWindowCloseHandler,
+    this.onRegisterWindowFocusHandler,
     this.homeBuilder,
     this.pdfBuilder,
     this.settingsBuilder,
@@ -33,6 +44,33 @@ class DesktopShell extends StatefulWidget {
   /// Optional externally managed controller (useful for widget tests). When
   /// omitted, [DesktopShell] creates and disposes its own controller.
   final DesktopTabController? controller;
+
+  /// Authenticated user ID scoping Windows desktop session persistence.
+  /// When omitted (and [sessionCoordinator] is null), session persistence is
+  /// inactive (preserving existing widget-test defaults).
+  final String? userId;
+
+  /// Optional externally managed coordinator (useful for widget tests).
+  final DesktopSessionCoordinator? sessionCoordinator;
+
+  /// Optional injectable store used when [DesktopShell] creates its own
+  /// [DesktopSessionCoordinator].
+  final DesktopSessionStore? sessionStore;
+
+  /// Optional injectable document verifier used when [DesktopShell] creates
+  /// its own [DesktopSessionCoordinator].
+  final Future<List<Document>> Function(List<String> documentIds)?
+      verifyDocuments;
+
+  /// Registers the Windows `onWindowClose` flush callback (or `null` on
+  /// dispose). Supplied by `main.dart` so `DesktopShell` avoids circular
+  /// imports and tests can invoke close interception directly.
+  final void Function(Future<void> Function()? handler)?
+      onRegisterWindowCloseHandler;
+
+  /// Registers the Windows `onWindowFocus` callback used for deferred offline
+  /// re-verification.
+  final void Function(VoidCallback? handler)? onRegisterWindowFocusHandler;
 
   /// Optional builder for the Home tab root (defaults to [HomeScreen]).
   final WidgetBuilder? homeBuilder;
@@ -57,8 +95,13 @@ class DesktopShell extends StatefulWidget {
 }
 
 class _DesktopShellState extends State<DesktopShell> {
+  static const Duration _unavailableNoticeDuration = Duration(seconds: 5);
+
   late final DesktopTabController _controller;
   late final bool _ownsController;
+  DesktopSessionCoordinator? _coordinator;
+  bool _ownsCoordinator = false;
+  AppLifecycleListener? _lifecycleListener;
 
   final GlobalKey<NavigatorState> _homeNavigatorKey =
       GlobalKey<NavigatorState>(debugLabel: 'DesktopHomeNavigator');
@@ -66,8 +109,12 @@ class _DesktopShellState extends State<DesktopShell> {
       GlobalKey<NavigatorState>(debugLabel: 'DesktopSettingsNavigator');
 
   bool _keyboardHandlerAttached = false;
+  bool _windowHooksRegistered = false;
   bool _exitDialogOpen = false;
   bool _isExiting = false;
+
+  int? _unavailableNoticeCount;
+  Timer? _unavailableNoticeTimer;
 
   bool get _isWindows => widget.isWindows ?? PlatformSupport.isWindows;
 
@@ -76,7 +123,67 @@ class _DesktopShellState extends State<DesktopShell> {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? DesktopTabController();
+    _initSessionCoordinator();
     _syncKeyboardHandler();
+  }
+
+  void _initSessionCoordinator() {
+    if (!_isWindows) return;
+
+    if (widget.sessionCoordinator != null) {
+      _coordinator = widget.sessionCoordinator;
+      _ownsCoordinator = false;
+    } else if (widget.userId != null && widget.userId!.isNotEmpty) {
+      _coordinator = DesktopSessionCoordinator(
+        userId: widget.userId!,
+        controller: _controller,
+        store: widget.sessionStore,
+        verifyDocuments: widget.verifyDocuments,
+        allowWindowDestroy: widget.onExitRequested,
+        onDocumentsUnavailable: _showUnavailableDocumentsNotice,
+      );
+      _ownsCoordinator = true;
+    }
+
+    final coordinator = _coordinator;
+    if (coordinator == null) return;
+
+    _lifecycleListener = AppLifecycleListener(
+      onResume: coordinator.onWindowResumedOrFocused,
+      onInactive: () => unawaited(coordinator.flushNow()),
+      onHide: () => unawaited(coordinator.flushNow()),
+      onDetach: () => unawaited(coordinator.flushNow()),
+    );
+    widget.onRegisterWindowCloseHandler?.call(coordinator.flushAndAllowClose);
+    widget.onRegisterWindowFocusHandler
+        ?.call(coordinator.onWindowResumedOrFocused);
+    _windowHooksRegistered = true;
+
+    unawaited(coordinator.start());
+  }
+
+  void _showUnavailableDocumentsNotice(int droppedCount) {
+    if (!mounted || droppedCount <= 0) return;
+    _unavailableNoticeTimer?.cancel();
+    setState(() {
+      _unavailableNoticeCount = droppedCount;
+    });
+    _unavailableNoticeTimer = Timer(_unavailableNoticeDuration, () {
+      if (!mounted) return;
+      setState(() {
+        _unavailableNoticeCount = null;
+      });
+    });
+  }
+
+  void _dismissUnavailableNotice() {
+    _unavailableNoticeTimer?.cancel();
+    _unavailableNoticeTimer = null;
+    if (_unavailableNoticeCount != null && mounted) {
+      setState(() {
+        _unavailableNoticeCount = null;
+      });
+    }
   }
 
   @override
@@ -87,6 +194,18 @@ class _DesktopShellState extends State<DesktopShell> {
 
   @override
   void dispose() {
+    _unavailableNoticeTimer?.cancel();
+    _unavailableNoticeTimer = null;
+    if (_windowHooksRegistered) {
+      widget.onRegisterWindowCloseHandler?.call(null);
+      widget.onRegisterWindowFocusHandler?.call(null);
+      _windowHooksRegistered = false;
+    }
+    _lifecycleListener?.dispose();
+    _lifecycleListener = null;
+    if (_ownsCoordinator) {
+      _coordinator?.dispose();
+    }
     _detachKeyboardHandler();
     if (_ownsController) {
       _controller.dispose();
@@ -260,9 +379,16 @@ class _DesktopShellState extends State<DesktopShell> {
       if (confirmed == true && mounted && !_isExiting) {
         _isExiting = true;
         try {
-          final exitAction =
-              widget.onExitRequested ?? () => windowManager.close();
-          await exitAction();
+          final coordinator = _coordinator;
+          if (coordinator != null) {
+            await coordinator.flushAndAllowClose(
+              exitAction: widget.onExitRequested,
+            );
+          } else {
+            final exitAction =
+                widget.onExitRequested ?? () => windowManager.close();
+            await exitAction();
+          }
         } catch (_) {
           _isExiting = false;
           rethrow;
@@ -293,11 +419,17 @@ class _DesktopShellState extends State<DesktopShell> {
           embeddedInTab: true,
           tabId: tab.id,
           initialPdfState: tab.pdfState,
-          onPdfStateChanged: (nextState) => _controller.updatePdfState(
-            tab.id,
-            (_) => nextState,
-            notify: false,
-          ),
+          onPdfStateChanged: (nextState) {
+            final changed = _controller.updatePdfState(
+              tab.id,
+              (_) => nextState,
+              notify: false,
+            );
+            if (changed) {
+              _coordinator?.scheduleSilentSave();
+            }
+          },
+          onDocumentUpdated: (updated) => _controller.updateDocument(updated),
           registerSnapshotProvider: (tabId, provider) =>
               _controller.registerPdfStateSnapshotProvider(tabId, provider),
           unregisterSnapshotProvider: (tabId, provider) =>
@@ -333,37 +465,93 @@ class _DesktopShellState extends State<DesktopShell> {
               isWindows: true,
             ),
             Expanded(
-              child: ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) {
-                  final tabs = _controller.tabs;
-                  final activeId = _controller.activeTabId;
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ListenableBuilder(
+                    listenable: _controller,
+                    builder: (context, _) {
+                      final tabs = _controller.tabs;
+                      final activeId = _controller.activeTabId;
 
-                  // Use Stack of directly keyed Offstage panes rather than
-                  // IndexedStack so Flutter reconciles tab elements by tab ID
-                  // when inserting beside the active tab or reordering (instead
-                  // of wrapping children in unkeyed positional slots).
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      for (final tab in tabs)
-                        Offstage(
-                          key: ValueKey('tab-pane-${tab.id}'),
-                          offstage: tab.id != activeId,
-                          child: TickerMode(
-                            enabled: tab.id == activeId,
-                            child: IgnorePointer(
-                              ignoring: tab.id != activeId,
-                              child: ExcludeFocus(
-                                excluding: tab.id != activeId,
-                                child: _buildTabContent(context, tab),
+                      // Use Stack of directly keyed Offstage panes rather than
+                      // IndexedStack so Flutter reconciles tab elements by tab ID
+                      // when inserting beside the active tab or reordering (instead
+                      // of wrapping children in unkeyed positional slots).
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          for (final tab in tabs)
+                            Offstage(
+                              key: ValueKey('tab-pane-${tab.id}'),
+                              offstage: tab.id != activeId,
+                              child: TickerMode(
+                                enabled: tab.id == activeId,
+                                child: IgnorePointer(
+                                  ignoring: tab.id != activeId,
+                                  child: ExcludeFocus(
+                                    excluding: tab.id != activeId,
+                                    child: _buildTabContent(context, tab),
+                                  ),
+                                ),
                               ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  if (_unavailableNoticeCount != null)
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 16,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Material(
+                          key: const ValueKey('session-unavailable-notice'),
+                          elevation: 4,
+                          color: context.colors.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: BorderSide(color: context.colors.border),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _unavailableNoticeCount == 1
+                                        ? '1 document from your last session is no longer available.'
+                                        : '$_unavailableNoticeCount documents from your last session are no longer available.',
+                                    style: TextStyle(
+                                      color: context.colors.textPrimary,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.close,
+                                    size: 16,
+                                    color: context.colors.textSecondary,
+                                  ),
+                                  tooltip: 'Dismiss',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: _dismissUnavailableNotice,
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                    ],
-                  );
-                },
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
